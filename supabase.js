@@ -129,8 +129,11 @@ export async function getTodayOrders() {
 export async function getTodayOrdersByPhone(phone) {
   try {
     console.log(phone)
-    const startOfDay = moment().utc().startOf("day").toISOString();
-    const endOfDay = moment().utc().endOf("day").toISOString();
+    const startOfDay = moment.tz("America/Chicago").startOf("day").format("YYYY-MM-DDT00:00:00.000[Z]");
+    const endOfDay = moment.tz("America/Chicago").endOf("day").format("YYYY-MM-DDT23:59:59.999[Z]");
+    
+
+
     console.log(startOfDay, endOfDay)
     const { data, error } = await supabase
       .from("orders")

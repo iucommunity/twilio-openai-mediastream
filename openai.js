@@ -11,7 +11,6 @@ import {
   saveG711uLawAsWav,
   transcribeAudio,
 } from "./whisper.js";
-import { time } from "console";
 
 // Load environment variables
 dotenv.config();
@@ -675,7 +674,7 @@ export const setupOpenAIWebSocket = (fastify) => {
               pendingOrders = await getTodayOrdersByPhone(callerNumber);
 
               if (pendingOrders?.length > 0) {
-                const lastOrder = pendingOrders[pendingOrders.length - 1];
+                const lastOrder = pendingOrders[0];
                 const formattedLastOrder = formatPendingOrder(lastOrder);
                 console.log(formattedLastOrder)
                 const contextInjection = {
@@ -764,8 +763,9 @@ export const setupOpenAIWebSocket = (fastify) => {
             `${jsonData.name}(Contact Number: ${callerNumber}) ordered ${jsonData.foods}. The total price of this order is ${jsonData.totalPrice} and this will must be prepared until ${jsonData.time} in ${jsonData.location} (${jsonData.location === 'Hendersonville' ? '393 East Main Street, Hendersonville TN 37075, suite 6a' : '5851 Old Hickory Blvd, Hermitage TN 37076 next to Shooters bar and Z-Mart'}).`, callerNumber
           );
           if (jsonData.isUpdate == true) {
-            const orderToUpdate = pendingOrders[pendingOrders.length - 1];
-            updateOrder(orderToUpdate, jsonData.foods, jsonData.time, jsonData.location, jsonData.totalPrice)
+            const orderToUpdate = pendingOrders[0];
+            console.log ("Order to Update: ", orderToUpdate);
+            updateOrder(orderToUpdate, jsonData.foods, jsonData.time, jsonData.location, jsonData.totalPrice);
 
           } else {
             addOrder(jsonData.name, callerNumber, jsonData.foods, jsonData.location, jsonData.time, jsonData.totalPrice);
