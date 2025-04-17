@@ -571,7 +571,7 @@ export const setupOpenAIWebSocket = (fastify) => {
                       <Response>
                         <Dial callerId="${twilioPhoneNumber}">${managerNumber}</Dial>
                       </Response>`;
-
+                      
                     // Update the call with the transfer TwiML
                     await client.calls(callSid).update({
                       twiml: twimlResponse
@@ -741,8 +741,6 @@ export const setupOpenAIWebSocket = (fastify) => {
         try {
           // If user connected with manager, then not handle history.
           if (shouldTransferToManager) {
-            await sendingSMS(`You requested to connect the call to the manager...
-              So your order is not confirmed yet.`)
             return;
           }
 
@@ -764,7 +762,7 @@ export const setupOpenAIWebSocket = (fastify) => {
           );
           if (jsonData.isUpdate == true) {
             const orderToUpdate = pendingOrders[0];
-            console.log ("Order to Update: ", orderToUpdate);
+            console.log("Order to Update: ", orderToUpdate);
             updateOrder(orderToUpdate, jsonData.foods, jsonData.time, jsonData.location, jsonData.totalPrice);
 
           } else {
