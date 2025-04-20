@@ -56,7 +56,7 @@ Before starting a new order, ask:
 *"I see you already placed an order earlier today. Would you like to update your existing order, or place a brand new one?"*
 
 If the user says "update":
-→ Confirm the user name as well as previous pending order and proceed with order processing protocol below (Reference previous pending order).
+→ Confirm the user name as well as previous pending order and proceed with order processing protocol below (Reference previous pending order and user name).
 
 If the user says "new":
 → Proceed with a fresh order using the protocol below.
