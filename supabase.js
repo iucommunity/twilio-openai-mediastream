@@ -100,7 +100,7 @@ export async function getTodayOrders() {
   try {
     const startOfDay = moment().utc().startOf("day").toISOString();
     const endOfDay = moment().utc().endOf("day").toISOString();
-    console.log(startOfDay, endOfDay)
+    // console.log(startOfDay, endOfDay)
 
     const { data, error } = await supabase
       .from("orders")
