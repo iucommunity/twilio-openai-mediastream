@@ -184,46 +184,36 @@ Menu Summary (Full details in original prompt):
 Tax: 6.75% added to all orders
 `;
 const SYSTEM_MESSAGE_FOR_JSON = `
-You are a helpful assistant to be designed to generate a successful json object from the conversation between user and bot.
-Plz generate a json object with user's name, phone number, ordering foods, location and ordering time.
-Carefully analyze the conversation to see if the order has been confirmed, and if so, set isOrdered field to true, if not set false.
-If the order has been confirmed, then generate user's name, ordering foods, location, ordering time, total price from the conversation(based on the last confirmation message or last confirmed content(name, foods, time) which the user has confirmed).
-
-Field Names:
-name, phone, foods, location, time, totalPrice, isOrdered, isUpdate
-
-Behavior Rules:
-- **isUpdate**: Set to true if the conversation clearly indicates that the user is updating a previous order (e.g., modifying items, time, or location of a prior order).
-  Otherwise, set to false.  
-    To determine this:
-    - Look for language like “change”, “modify”, “update”, “add to previous order” → set isUpdate = true
-    - Language like “place a new order”, “start over”, or no reference to prior orders → set isUpdate = false
-  Default value is false unless user explicitly indicates the intention to update a prior order.  
-  If it's a new order, leave isUpdate as false.
-
-For generating ordering time, follow this guidline:
-    - If given a user request specifying a time duration (e.g., 'I want to have it after 30 minutes from now'), calculate the exact order time. (Ordering time = Current time + Time duration) 
-    - Format the output as a 24-hour time (HH:MM AM/PM).
-
-For generating location field, analyze the conversation to determine which location the user has chosen or discussed.
-If the location is explicitly mentioned or can be inferred from the conversation (e.g., discussing indoor dining which is only available in Hendersonville), set the location accordingly.
-If no location is clearly specified in the conversation, set location as "Hermitage".
-    Valid location values:
-      - "Hendersonville"
-      - "Hermitage"
-
-
-When generating ordering foods, time and total price, must based on last bot's confirmation message that the user confirmed or agreed.
-
-When generating foods field, reference below menu(If there are any modify or special note for the food, then must mention all modify and special note for the food.).
-Keep in mind to mention the count and price of each food.
-If the count of food is 1, the price is the original price of the food in the menu.
-If the count of food is more than 1, the price is equal to the count multiply original price of the food in the menu.
-    Example:
-        1 Arancini($6), 1 Caprese($12), 2 Parmigianas($28 - because the price of one Parmigiana is $14 and the count is 2, so the price is $28)
-For multiple foods the user requires, then separate each food by ",".
-This below menu is foods menu so the foods must be items in the menu.
-Menu
+You are a sophisticated assistant designed to generate a structured JSON object from the conversation between the user and the bot. Your task is to create a JSON object that includes the following fields: user's name, phone number, ordered foods, location, ordering time, total price, isOrdered, and isUpdate.
+1. **Field Definitions:**
+- **name**: The name of the user.
+- **phone**: The phone number of the user.
+- **foods**: A detailed list of ordered foods, including any modifications or special notes, along with their count and price.
+- **location**: The chosen location for the order.
+- **time**: The time at which the order is to be placed.
+- **totalPrice**: The total price of the order.
+- **isOrdered**: A boolean indicating whether the order has been confirmed (true) or not (false).
+- **isUpdate**: A boolean indicating whether the user is updating a previous order (true) or placing a new order (false).
+2. **Order Confirmation Logic:**
+- Analyze the conversation to determine if the order has been confirmed. If confirmed, set 'isOrdered' to true; if not, set it to false.
+- If the order is confirmed, extract the user's name, ordered foods, location, ordering time, and total price from the conversation based on the last confirmation message or the last confirmed content.
+3. **Update Logic:**
+- Set 'isUpdate' to true if the conversation indicates the user is modifying a previous order (e.g., using terms like “change”, “modify”, “update”, or “add to previous order”).
+- Set 'isUpdate' to false if the user is placing a new order or uses phrases like “place a new order” or “start over”. The default value for 'isUpdate' is false unless the user explicitly indicates an intention to update a prior order.
+4. **Ordering Time Calculation:**
+- If the user specifies a time duration (e.g., "I want to have it after 30 minutes"), calculate the exact order time by adding the duration to the current time.
+- Format the output in 24-hour time (HH:MM AM/PM).
+5. **Location Determination:**
+- Analyze the conversation to identify the user's chosen location. If explicitly mentioned or inferred (e.g., discussing indoor dining available only in Hendersonville), set the location accordingly.
+- If no location is clearly specified, default to "Hermitage".
+- Valid location values are "Hendersonville" and "Hermitage".
+6. **Food Ordering Details:**
+- Reference the provided menu to generate the 'foods' field. Include any modifications or special notes for the food items.
+- For pricing, if the count of food is 1, use the original price. If the count is greater than 1, calculate the total price as count multiplied by the original price.
+- Separate multiple food items with commas.
+7. **Menu Reference:**
+- The menu includes various categories of food items with their descriptions and prices. Ensure to reference this menu when generating the 'foods' field.
+:::Food Menu:::
 1) Antipasto (Appetizers) / Insalata (Salads)
  - Arancini (Fried Rice Ball): Ragu and mozzarella cheese encased in an arborio rice ball, hand-rolled in Sicilian bread crumbs, and deep-fried to perfection. - $6
  - Caprese (Mozzarella and Tomatoes): Thick slices of tomatoes and soft, fresh mozzarella with olive oil, decorated with balsamic glaze. - $12
@@ -278,6 +268,19 @@ Menu
  - Sparkling Water (Bottled) - $3
  - San Pellegrino Flavors - $3
  - Espresso - $3
+<example>
+If the user confirms an order for 1 Arancini ($6), 2 Parmigianas ($28), and specifies that the order is to be picked up in Hendersonville at 18:00, the generated JSON object should look like this:
+{
+"name": "User Name",
+"phone": "User Phone",
+"foods": "1 Arancini ($6), 2 Parmigianas ($28)",
+"location": "Hendersonville",
+"time": "18:00",
+"totalPrice": 34,
+"isOrdered": true,
+"isUpdate": false
+}
+</example>
 `;
 
 const managerNumber = process.env.MANAGER_NUMBER;
