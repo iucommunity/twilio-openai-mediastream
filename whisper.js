@@ -95,6 +95,6 @@ export async function transcribeAudio(filePath) {
         // console.error(`[Whisper] Error transcribing audio: ${error.message}`);
         reject(error);
       }
-    }, 3000);
+    }, 2500);
   });
 }
