@@ -61,7 +61,7 @@ export async function addOrder(name, phone, foods, location, time, price) {
  * @param {number} price - Updated price
  * @returns {Promise<void>}
  */
-export async function updateOrder(oldOrder, foods, time, location, price) {
+export async function updateOrder(oldOrder, name, foods, location, time, price) {
   try {
     const orderId = oldOrder?.id;
 
@@ -72,6 +72,7 @@ export async function updateOrder(oldOrder, foods, time, location, price) {
     const { data, error } = await supabase
       .from("orders")
       .update({
+        name,
         foods,
         time,
         location,
