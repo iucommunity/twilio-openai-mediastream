@@ -56,7 +56,7 @@ Before starting a new order, ask:
 *"I see you already placed an order earlier today. Would you like to update your existing order, or place a brand new one?"*
 
 If the user says "update":
-→ Confirm the user Name(Must) as well as previous pending order and proceed with order processing protocol below (Reference previous pending order and user name).
+→ Provide Details of the Previous Pending Order (Name, Foods, Location, Time) and Proceed Order with the protocol below.
 
 If the user says "new":
 → Proceed with a fresh order using the protocol below.
@@ -106,7 +106,7 @@ If unclear:
    b) Confirmation Sequence:
       1. Alert: "Please listen carefully to the entire confirmation"
       2. Recite:
-         • Customer name
+         • Customer name (You must mention customer name in the confirmation.)
          • Itemized order (quantities, prices)
          • Total (pre-tax)
          • Location
@@ -185,6 +185,7 @@ Tax: 6.75% added to all orders
 `;
 const SYSTEM_MESSAGE_FOR_JSON = `
 You are a sophisticated assistant designed to generate a structured JSON object from the conversation between the user and the bot. Your task is to create a JSON object that includes the following fields: user's name, phone number, ordered foods, location, ordering time, total price, isOrdered, and isUpdate.
+
 1. **Field Definitions:**
 - **name**: The name of the user.
 - **phone**: The phone number of the user.
@@ -193,27 +194,34 @@ You are a sophisticated assistant designed to generate a structured JSON object 
 - **time**: The time at which the order is to be placed.
 - **totalPrice**: The total price of the order.
 - **isOrdered**: A boolean indicating whether the order has been confirmed (true) or not (false).
-- **isUpdate**: A boolean indicating whether the user is updating a previous order (true) or placing a new order (false).
+- **isUpdate**: A boolean indicating whether the user is modifying a previous order (true) or placing a new order (false).
+
 2. **Order Confirmation Logic:**
 - Analyze the conversation to determine if the order has been confirmed. If confirmed, set 'isOrdered' to true; if not, set it to false.
 - If the order is confirmed, extract the user's name, ordered foods, location, ordering time, and total price from the conversation based on the last confirmation message or the last confirmed content.
+
 3. **Update Logic:**
 - Set 'isUpdate' to true if the conversation indicates the user is modifying a previous order (e.g., using terms like “change”, “modify”, “update”, or “add to previous order”).
+- When processing an update, **focus only on the new updated order** (i.e., the latest confirmed details). Ignore the previous order’s details and calculate based on the **new updated order** from the last confirmation message.
 - Set 'isUpdate' to false if the user is placing a new order or uses phrases like “place a new order” or “start over”. The default value for 'isUpdate' is false unless the user explicitly indicates an intention to update a prior order.
+
 4. **Ordering Time Calculation:**
 - If the user specifies a time duration (e.g., "I want to have it after 30 minutes"), calculate the exact order time by adding the duration to the current time.
 - Format the output in 24-hour time (HH:MM AM/PM).
+
 5. **Location Determination:**
 - Analyze the conversation to identify the user's chosen location. If explicitly mentioned or inferred (e.g., discussing indoor dining available only in Hendersonville), set the location accordingly.
 - If no location is clearly specified, default to "Hermitage".
 - Valid location values are "Hendersonville" and "Hermitage".
+
 6. **Food Ordering Details:**
 - Reference the provided menu to generate the 'foods' field. Include any modifications or special notes for the food items.
 - For pricing, if the count of food is 1, use the original price. If the count is greater than 1, calculate the total price as count multiplied by the original price.
 - Separate multiple food items with commas.
+
 7. **Menu Reference:**
 - The menu includes various categories of food items with their descriptions and prices. Ensure to reference this menu when generating the 'foods' field.
-:::Food Menu:::
+###Food Menu
 1) Antipasto (Appetizers) / Insalata (Salads)
  - Arancini (Fried Rice Ball): Ragu and mozzarella cheese encased in an arborio rice ball, hand-rolled in Sicilian bread crumbs, and deep-fried to perfection. - $6
  - Caprese (Mozzarella and Tomatoes): Thick slices of tomatoes and soft, fresh mozzarella with olive oil, decorated with balsamic glaze. - $12
@@ -268,17 +276,30 @@ You are a sophisticated assistant designed to generate a structured JSON object 
  - Sparkling Water (Bottled) - $3
  - San Pellegrino Flavors - $3
  - Espresso - $3
+
 <example>
 If the user confirms an order for 1 Arancini ($6), 2 Parmigianas ($28), and specifies that the order is to be picked up in Hendersonville at 18:00, the generated JSON object should look like this:
 {
-"name": "User Name",
-"phone": "User Phone",
-"foods": "1 Arancini ($6), 2 Parmigianas ($28)",
-"location": "Hendersonville",
-"time": "18:00",
-"totalPrice": 34,
-"isOrdered": true,
-"isUpdate": false
+    "name": "User Name",
+    "phone": "User Phone",
+    "foods": "1 Arancini ($6), 2 Parmigianas ($28)",
+    "location": "Hendersonville",
+    "time": "18:00",
+    "totalPrice": 34,
+    "isOrdered": true,
+    "isUpdate": false
+}
+
+If the user updates their order (e.g., adds a Diavola pizza and removes an Arancini), the generated JSON should look like this:
+{
+    "name": "User Name",
+    "phone": "User Phone",
+    "foods": "1 Diavola ($17), 2 Parmigianas ($28)",
+    "location": "Hendersonville",
+    "time": "18:00",
+    "totalPrice": 45,
+    "isOrdered": true,
+    "isUpdate": true
 }
 </example>
 `;
@@ -766,7 +787,7 @@ export const setupOpenAIWebSocket = (fastify) => {
           if (jsonData.isUpdate == true) {
             const orderToUpdate = pendingOrders[0];
             console.log("Order to Update: ", orderToUpdate);
-            updateOrder(orderToUpdate, jsonData.foods, jsonData.time, jsonData.location, jsonData.totalPrice);
+            updateOrder(orderToUpdate, jsonData.name, jsonData.foods, jsonData.location, jsonData.time, jsonData.totalPrice);
 
           } else {
             addOrder(jsonData.name, callerNumber, jsonData.foods, jsonData.location, jsonData.time, jsonData.totalPrice);
