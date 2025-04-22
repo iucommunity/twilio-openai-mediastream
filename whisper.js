@@ -84,6 +84,10 @@ export async function transcribeAudio(filePath) {
   return new Promise((resolve, reject) => {
     setTimeout(async () => {
       try {
+        if (!fs.existsSync(filePath)){
+          console.log("[Whisper] File does not exist.");
+          reject("File Not Exists.")
+        }
         const response = await openai.audio.transcriptions.create({
           model: "whisper-1",
           file: fs.createReadStream(filePath)
