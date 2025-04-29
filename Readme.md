@@ -27,7 +27,7 @@ A real-time voice assistant application that enables two-way conversations betwe
 1. Clone the repository:
 
    ```bash
-   git clone [repository-url]
+   git clone https://github.com/TalentDev402/twilio-openai-mediastream.git
    cd twilio-openai-mediastream
    ```
 
