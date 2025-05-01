@@ -595,7 +595,7 @@ export const setupOpenAIWebSocket = (fastify) => {
                       <Response>
                         <Dial callerId="${twilioPhoneNumber}">${managerNumber}</Dial>
                       </Response>`;
-                      
+
                     // Update the call with the transfer TwiML
                     await client.calls(callSid).update({
                       twiml: twimlResponse
@@ -776,7 +776,17 @@ export const setupOpenAIWebSocket = (fastify) => {
             (jsonData.hasOwnProperty("isOrdered") &&
               jsonData.isOrdered == false)
           ) {
-            console.log("Order is not confirmed.");
+            await sendingSMS(
+              `Dear ${jsonData.name},\nWe noticed you didn't complete your order for missing some necessary information.\n
+              To continue your order:\n
+                • Call back now: +13614705787\n
+                • Order online: www.tuttidagio.com
+              `,
+              `INCOMPLETE ORDER ALERT\n
+                Phone: +15551234567\n
+                Reason: Call disconnected during confirmation\n
+                Timestamp: ${currentCSTTime}`, callerNumber
+            );
             return;
           }
           console.log("Sending SMS...");
