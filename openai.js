@@ -92,7 +92,7 @@ If unclear:
       - Reject invalid times with operating hour reminder
 
 2. Location Information Handling:
-   If the user requests details about a specific location:  
+   If the user requests details about a specific location:
     - **For Hendersonville:**  
     Respond: *"I'll text you the complete location details for Hendersonville shortly. This may take a moment, so please continue with your order in the meantime."*  
     - **For Hermitage:**  
