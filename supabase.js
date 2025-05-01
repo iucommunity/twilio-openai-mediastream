@@ -94,6 +94,36 @@ export async function updateOrder(oldOrder, name, foods, location, time, price) 
 }
 
 /**
+ * Deletes an existing order from the Supabase database
+ * @param {object} order - The order object to delete (must include ID)
+ * @returns {Promise<void>}
+ */
+export async function deleteOrder(order) {
+  try {
+    const orderId = order?.id;
+
+    if (!orderId) {
+      throw new Error("Invalid order object: missing ID");
+    }
+
+    const { error } = await supabase
+      .from("orders")
+      .delete()
+      .eq("id", orderId);
+
+    if (error) {
+      console.error(`[Supabase] Error deleting order ID ${orderId}: ${error.message}`);
+      throw error;
+    }
+
+    console.log(`[Supabase] Order deleted successfully. ID: ${orderId}`);
+  } catch (error) {
+    console.error(`[Supabase] Unexpected error during deletion: ${error.message}`);
+    throw error;
+  }
+}
+
+/**
  * Fetches all orders placed today
  * @returns {Promise<Array>} - List of today's orders
  */

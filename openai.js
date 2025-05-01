@@ -3,7 +3,7 @@ import { deleteFileSafe, formatPendingOrder } from "./utils.js";
 import dotenv from "dotenv";
 import moment from "moment-timezone";
 import fs from "fs";
-import { addOrder, getTodayOrdersByPhone, updateOrder } from "./supabase.js";
+import { addOrder, deleteOrder, getTodayOrdersByPhone, updateOrder } from "./supabase.js";
 import twilio from "twilio";
 import OpenAI from "openai";
 import {
@@ -53,13 +53,16 @@ Order Processing Protocol:
 
 If the user has existing orders today:
 Before starting a new order, ask:
-*"I see you already placed an order earlier today. Would you like to update your existing order, or place a brand new one?"*
+*"I see you already placed an order earlier today. Would you like to update your existing order, or place a brand new one, or cancel your ongoing order"*
 
 If the user says "update":
 → Provide Details of the Previous Pending Order (Name, Foods, Location, Time) and Proceed Order with the protocol below.
 
 If the user says "new":
 → Proceed with a fresh order using the protocol below.
+
+If the user says relating to "cancel":
+→ Don't proceed with the below order processing protocol, but cancellation protocol below.
 
 If unclear:
 → Ask: *"Just to clarify, would you like to update your existing order or place a new one?"*
@@ -117,6 +120,19 @@ If unclear:
 
 4. Order Completion:
    Upon confirmation: "Your order is complete! Goodbye and [appropriate closing remark]"
+
+
+Cancellation Protocol:
+REMINDER: This protocol only works when the user has a pending order.
+If the user expresses any intent to cancel (using terms like "cancel", "never mind", "forget it", or "I don't want it"):
+1. Immediately stop all order processing
+2. Respond with: 
+   "I understand you'd like to cancel. No problem at all! Thank you for considering Tutti Da Gio. Please feel free to call back anytime if you change your mind. Have a wonderful day!"
+3. Do NOT:
+   - Proceed with order confirmation
+   - Request any additional information
+   - Send any order-related SMS notifications
+4. Allow 5 seconds of silence before automatically ending the call
 
 Special Notes:
 ■ Allergen Warning: "We cannot guarantee against cross-contamination. We use gluten, tree nuts, onions, and other common allergens. Not recommended for those with severe allergies."
@@ -579,7 +595,7 @@ export const setupOpenAIWebSocket = (fastify) => {
                 );
 
                 console.log(
-                  `******OpenAI response finished with ${callerNumber}: *******` + transcription
+                  `******OpenAI response finished with ${callerNumber}: ` + transcription
                 );
                 chatHistory += "bot:" + transcription + "\n";
                 lastOpenAIMessage = transcription;
@@ -616,6 +632,18 @@ export const setupOpenAIWebSocket = (fastify) => {
                   if (transcription.toLowerCase().includes("hermitage")) {
                     sendingSMS("Location details of Hermitage: 5851 Old Hickory Blvd, Hermitage TN 37076", "", callerNumber)
                   }
+                }
+                if (transcription.toLowerCase().includes("like to cancel")) {
+                  console.log("User wants to cancel the order: ", pendingOrders[0]);
+                  await sendingSMS(
+                    `Dear ${pendingOrders[0].name},\n You cancelled your ongoing order. We look forward to serving you in the future.\nWarm Regards.`,
+                    `${pendingOrders[0].name}(Contact Number: ${callerNumber}) has cancelled the order at ${currentCSTTime}.`, callerNumber
+                  );
+                  deleteOrder(pendingOrders[0])
+                  setTimeout(() => {
+                    console.log("Closing connection...");
+                    connection.close(1000, "Normal closure");
+                  }, 10000);
                 }
                 if (transcription.toLowerCase().includes("goodbye")) {
                   console.log("Goodbye signal detected. Ending call...");
