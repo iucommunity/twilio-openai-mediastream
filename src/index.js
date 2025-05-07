@@ -3,9 +3,8 @@ import dotenv from "dotenv";
 import fastifyFormBody from "@fastify/formbody";
 import fastifyWs from "@fastify/websocket";
 import fastifyMultipart from "@fastify/multipart";
-import { setupTwilioRoutes } from "./twilio.js";
-import { setupOpenAIWebSocket} from "./openai.js";
-import { findRestaurantId } from "./OpenTable.js";
+import { setupTwilioRoutes } from "./services/twilio.js";
+import { setupOpenAIWebSocket} from "./services/openai.js";
 
 // Load environment variables from .env file
 dotenv.config();
@@ -33,7 +32,4 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
     process.exit(1);
   }
   console.log(`Server is listening on port ${PORT}`);
-
-  const restaurantID = await findRestaurantId("Zou Zou's", "New York");
-  console.log("Restaurant ID:", restaurantID)
 });

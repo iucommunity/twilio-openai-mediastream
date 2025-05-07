@@ -1,9 +1,9 @@
 import WebSocket from "ws";
-import { deleteFileSafe, formatPendingOrder } from "./utils.js";
+import { deleteFileSafe, formatPendingOrder } from "../utils/file.utils.js";
 import dotenv from "dotenv";
 import moment from "moment-timezone";
 import fs from "fs";
-import { addOrder, deleteOrder, getTodayOrdersByPhone, updateOrder } from "./supabase.js";
+import { addOrder, deleteOrder, getTodayOrdersByPhone, updateOrder } from "../db/supabase.js";
 import twilio from "twilio";
 import OpenAI from "openai";
 import {
@@ -11,7 +11,7 @@ import {
   saveG711uLawAsWav,
   transcribeAudio,
 } from "./whisper.js";
-import { SYSTEM_MESSAGE, SYSTEM_MESSAGE_FOR_JSON } from "./constants.js";
+import { SYSTEM_MESSAGE, SYSTEM_MESSAGE_FOR_JSON } from "../utils/constants.js";
 
 // Load environment variables
 dotenv.config();
