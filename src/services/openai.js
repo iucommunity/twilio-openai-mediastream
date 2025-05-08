@@ -1,5 +1,5 @@
 import WebSocket from "ws";
-import { deleteFileSafe, formatPendingOrder } from "../utils/file.utils.js";
+import { deleteFileSafe } from "../utils/file.utils.js";
 import dotenv from "dotenv";
 import moment from "moment-timezone";
 import fs from "fs";
