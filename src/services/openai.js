@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import moment from "moment-timezone";
 import fs from "fs";
 import { addOrder, deleteOrder, getTodayOrdersByPhone, updateOrder } from "../db/supabase.js";
+import { formatPendingOrder } from "../utils/db.utils.js"
 import twilio from "twilio";
 import OpenAI from "openai";
 import {
@@ -103,6 +104,7 @@ export const setupOpenAIWebSocket = (fastify) => {
       let shouldTransferToManager = false;
       let callSid = null;
       let pendingOrders;
+      let cancelStatus = false;
       currentCSTTime = moment().tz("America/Chicago").format("hh:mm A");
 
       // Initialize OpenAI WebSocket connection
@@ -337,6 +339,7 @@ export const setupOpenAIWebSocket = (fastify) => {
                     `Dear ${pendingOrders[0].name},\n You cancelled your ongoing order. We look forward to serving you in the future.\nWarm Regards.`,
                     `${pendingOrders[0].name}(Contact Number: ${callerNumber}) has cancelled the order at ${currentCSTTime}.`, callerNumber
                   );
+                  cancelStatus = true;
                   deleteOrder(pendingOrders[0])
                   setTimeout(() => {
                     console.log("Closing connection...");
@@ -498,6 +501,7 @@ export const setupOpenAIWebSocket = (fastify) => {
           const jsonData = JSON.parse(jsonResponse);
 
           if (
+            !cancelStatus && 
             !jsonData.hasOwnProperty("isOrdered") ||
             (jsonData.hasOwnProperty("isOrdered") &&
               jsonData.isOrdered == false)
