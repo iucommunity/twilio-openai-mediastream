@@ -8,8 +8,10 @@ A real-time voice assistant application that enables two-way conversations betwe
 - WebSocket-based bidirectional audio streaming
 - Integration with Twilio Voice and Media Streams
 - OpenAI Realtime API integration for natural language processing
-- Fast and efficient audio processing
+- Fast and efficient audio processing using FFmpeg
 - Support for multiple concurrent conversations
+- Modular architecture with clear separation of concerns
+- Environment-based configuration management
 
 ## Prerequisites
 
@@ -51,13 +53,19 @@ A real-time voice assistant application that enables two-way conversations betwe
 
 ## Development Setup
 
-1. Start the development server:
+1. Start the development server with hot reload:
 
    ```bash
    npm run dev
    ```
 
-2. Set up ngrok for local development:
+2. For production:
+
+   ```bash
+   npm start
+   ```
+
+3. Set up ngrok for local development:
 
    ```bash
    ngrok http 5050
@@ -65,7 +73,7 @@ A real-time voice assistant application that enables two-way conversations betwe
 
    Copy the generated ngrok URL (e.g., `https://[your-ngrok-subdomain].ngrok.app`).
 
-3. Configure your Twilio phone number:
+4. Configure your Twilio phone number:
    - Go to [Twilio Console](https://console.twilio.com/)
    - Navigate to Phone Numbers > Manage > Active Numbers
    - Select your phone number
@@ -75,43 +83,51 @@ A real-time voice assistant application that enables two-way conversations betwe
 
 ## Project Structure
 
-   ```plaintext
-   .
-   ├── index.js          # Main application entry point
-   ├── twilio.js         # Twilio integration and routes
-   ├── openai.js         # OpenAI Realtime API integration
-   ├── whisper.js        # Audio processing utilities
-   ├── supabase.js       # Database integration
-   ├── utils.js          # Helper functions
-   └── package.json      # Project dependencies and scripts
-   ```
+```plaintext
+.
+├── src/
+│   ├── config/         # Configuration and environment setup
+│   ├── services/       # Core service implementations
+│   ├── middleware/     # Request/response middleware
+│   ├── utils/          # Utility functions and helpers
+│   └── db/            # Database models and operations
+├── index.js           # Application entry point
+├── package.json       # Project dependencies and scripts
+└── .env              # Environment variables (create from .env.example)
+```
+d
+## Dependencies
+
+- **Core Framework:**
+  - Fastify v5.0.0 - High-performance web framework
+  - @fastify/websocket v11.0.0 - WebSocket support
+  - @fastify/formbody v8.0.0 - Form body parsing
+  - @fastify/multipart v9.0.3 - Multipart support
+
+- **External Services:**
+  - Twilio v5.4.2 - Voice and Media Streams
+  - OpenAI v4.78.0 - Realtime API
+  - @supabase/supabase-js v2.48.1 - Database integration
+
+- **Utilities:**
+  - dotenv v16.4.5 - Environment configuration
+  - fluent-ffmpeg v2.1.3 - Audio processing
+  - moment-timezone v0.5.47 - Time handling
+  - ws v8.18.0 - WebSocket client
+  - nodemon v3.1.9 - Development server
 
 ## Usage
 
-1. Start the application:
-
+1. Start the application using either:
    ```bash
-   npm start
+   npm run dev  # For development with hot reload
+   npm start    # For production
    ```
 
 2. Call your Twilio phone number
 3. The AI assistant will greet you and begin the conversation
 4. Speak naturally to interact with the assistant
 5. End the call when finished
-
-## Development
-
-- `npm run dev`: Start the development server with hot reload
-- `npm start`: Start the production server
-
-## Dependencies
-
-- Fastify: Web framework
-- Twilio: Voice and Media Streams
-- OpenAI: Realtime API
-- Supabase: Database (optional)
-- WebSocket: Real-time communication
-- FFmpeg: Audio processing
 
 ## Contributing
 
