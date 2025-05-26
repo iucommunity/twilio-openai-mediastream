@@ -25,6 +25,10 @@ const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
 const twilioPhoneNumber = process.env.TWILIO_PHONE_NUMBER;
+const hermitageNumber = process.env.HERMITAGE_NUMBER;
+const hendersonvilleNumber = process.env.HENDERSONVILLE_NUMBER;
+const hermitageLocation = process.env.HERMITAGE_LOCATION;
+const hendersonvilleLocation = process.env.HENDERSONVILLE_LOCATION;
 
 const client = twilio(accountSid, authToken);
 
@@ -33,8 +37,9 @@ const client = twilio(accountSid, authToken);
  * @param {string} content - Message content for customer
  * @param {string} contentToManager - Message content for manager
  * @param {string} callerNumber - Customer's phone number
+ * @param {string} managerNumber - Manager's phone number
  */
-const sendingSMS = async (content, contentToManager, callerNumber) => {
+const sendingSMS = async (content, contentToManager, callerNumber, managerNumber) => {
   try {
     if (content) {
       const message = await client.messages.create({
@@ -504,26 +509,43 @@ export const setupOpenAIWebSocket = (fastify) => {
             !cancelStatus && 
             !jsonData.hasOwnProperty("isOrdered") ||
             (jsonData.hasOwnProperty("isOrdered") &&
-              jsonData.isOrdered == false)
+              jsonData.isOrdered == false) ||
+            !jsonData.hasOwnProperty("name")
           ) {
             await sendingSMS(
-              `Dear ${jsonData.name},\nWe noticed you didn't complete your order for missing some necessary information.\n
+              `Hello!\nWe noticed you didn't complete your order for missing some necessary information.\n
               To continue your order:\n
-                • Call back now: +13614705787\n
+                • Call back now: ${twilioPhoneNumber}\n
                 • Order online: www.tuttidagio.com
               `,
               `INCOMPLETE ORDER ALERT\n
-                Phone: +15551234567\n
+                Phone: ${callerNumber}\n
                 Reason: Call disconnected during confirmation\n
                 Timestamp: ${currentCSTTime}`, callerNumber
             );
             return;
           }
           console.log("Sending SMS...");
-          await sendingSMS(
-            `Dear ${jsonData.name},\nWe are pleased to inform you that your order of ${jsonData.foods} has been successfully processed.\nThe total price of your order is ${jsonData.totalPrice} and your food will be prepared at ${jsonData.time} in ${jsonData.location} as requested.\n\nLocation Details:\n${jsonData.location === 'Hendersonville' ? '393 East Main Street, Hendersonville TN 37075, suite 6a' : '5851 Old Hickory Blvd, Hermitage TN 37076 next to Shooters bar and Z-Mart'}\n\nWe hope you enjoy your meal and have a wonderful experience.\nShould you have any questions or need further assistance, please don't hesitate to reach out.\nThank you for choosing us. We look forward to serving you again in the future.\nWarm Regards.`,
-            `${jsonData.name}(Contact Number: ${callerNumber}) ordered ${jsonData.foods}. The total price of this order is ${jsonData.totalPrice} and this will must be prepared until ${jsonData.time} in ${jsonData.location} (${jsonData.location === 'Hendersonville' ? '393 East Main Street, Hendersonville TN 37075, suite 6a' : '5851 Old Hickory Blvd, Hermitage TN 37076 next to Shooters bar and Z-Mart'}).`, callerNumber
-          );
+
+          // Prepare SMS content
+          const customerMsg = `Dear ${jsonData.name},\nWe are pleased to inform you that your order of ${jsonData.foods} has been successfully processed.\nThe total price of your order is ${jsonData.totalPrice} and your food will be prepared at ${jsonData.time} in ${jsonData.location} as requested.\n\nLocation Details:\n${jsonData.location === 'Hendersonville' ? hendersonvilleLocation : hermitageLocation}\n\nWe hope you enjoy your meal and have a wonderful experience.\nShould you have any questions or need further assistance, please don't hesitate to reach out.\nThank you for choosing us. We look forward to serving you again in the future.\nWarm Regards.`;
+          const managerMsg = `${jsonData.name}(Contact Number: ${callerNumber}) ordered ${jsonData.foods}. The total price of this order is ${jsonData.totalPrice} and this will must be prepared until ${jsonData.time} in ${jsonData.location} (${jsonData.location === 'Hendersonville' ? hendersonvilleLocation : hermitageLocation}).`;
+
+          // Determine location number
+          let locationNumber = null;
+          if (jsonData.location === 'Hendersonville') {
+            locationNumber = hendersonvilleNumber;
+          } else if (jsonData.location === 'Hermitage') {
+            locationNumber = hermitageNumber;
+          }
+
+          // Send SMS to customer, manager, and location number if available
+          await sendingSMS(customerMsg, managerMsg, callerNumber, managerNumber);
+          if (locationNumber) {
+            // Send the same message as to the manager for the location number
+            await sendingSMS(null, managerMsg, locationNumber, locationNumber);
+          }
+
           if (jsonData.isUpdate == true) {
             const orderToUpdate = pendingOrders[0];
             console.log("Order to Update: ", orderToUpdate);
