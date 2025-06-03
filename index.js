@@ -5,9 +5,6 @@ import fastifyWs from "@fastify/websocket";
 import fastifyMultipart from "@fastify/multipart";
 import { setupTwilioRoutes } from "./src/services/twilio.js";
 import { setupOpenAIWebSocket} from "./src/services/openai.js";
-import readline from "readline";
-import OpenAI from "openai";
-import { SYSTEM_MESSAGE } from "./src/utils/constants.js";
 
 // Load environment variables from .env file
 dotenv.config();
