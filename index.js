@@ -43,6 +43,11 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
     output: process.stdout,
   });
 
+  // Maintain conversation history
+  const messages = [
+    { role: "system", content: SYSTEM_MESSAGE },
+  ];
+
   while (true) {
     await new Promise((resolve) => {
       rl.question("You: ", async (userInput) => {
@@ -52,15 +57,14 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
           process.exit(0);
         }
         try {
+          messages.push({ role: "user", content: userInput });
           const completion = await openai.chat.completions.create({
             model: "gpt-3.5-turbo",
-            messages: [
-              { role: "system", content: SYSTEM_MESSAGE },
-              { role: "user", content: userInput },
-            ],
+            messages: messages,
           });
           const response = completion.choices[0].message.content;
           console.log("AI:", response);
+          messages.push({ role: "assistant", content: response });
         } catch (e) {
           console.error("OpenAI error:", e.message);
         }
