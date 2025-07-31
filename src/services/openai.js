@@ -13,6 +13,16 @@ import {
   transcribeAudio,
 } from "./whisper.js";
 import { SYSTEM_MESSAGE, SYSTEM_MESSAGE_FOR_JSON } from "../utils/constants.js";
+import {
+  endCall,
+  locationSMS,
+  transferCall,
+  handleFinish,
+  deleteOrderCall,
+  updateOrderCall
+} from '../utils/functionCall.js';
+// Import functionTools from functionDeclarations.js
+import { functionTools } from "../utils/functionDeclarations.js";
 
 // Load environment variables
 dotenv.config();
@@ -95,6 +105,8 @@ const handleHistory = async (chatHistory, callerNumber) => {
 // Initialize OpenAI client
 const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
 
+
+
 export const setupOpenAIWebSocket = (fastify) => {
   fastify.register(async (fastify) => {
     fastify.get("/media-stream", { websocket: true }, (connection, req) => {
@@ -114,7 +126,7 @@ export const setupOpenAIWebSocket = (fastify) => {
 
       // Initialize OpenAI WebSocket connection
       const openAiWs = new WebSocket(
-        "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-12-17",
+        "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2025-06-03",
         {
           headers: {
             Authorization: `Bearer ${OPENAI_API_KEY}`,
@@ -143,6 +155,8 @@ export const setupOpenAIWebSocket = (fastify) => {
               ". Please keep your responses concise and limit them to 4096 tokens.",
             modalities: ["text", "audio"],
             temperature: 1,
+            tools: functionTools,
+            tool_choice: "auto"
           },
         };
 
@@ -213,75 +227,147 @@ export const setupOpenAIWebSocket = (fastify) => {
       let userInactivityTimeout = null; // Timer to detect user inactivity
       let isWaitingForResponse = false; // Flag to track if we're waiting for user response after repeat
 
-      const handleUserInactivity = () => {
-        if (openAiWs.readyState === WebSocket.CLOSED) return;
+      // const handleUserInactivity = () => {
+      //   if (openAiWs.readyState === WebSocket.CLOSED) return;
 
-        // Clear existing timeout
-        if (userInactivityTimeout) {
-          clearTimeout(userInactivityTimeout);
-        }
+      //   // Clear existing timeout
+      //   if (userInactivityTimeout) {
+      //     clearTimeout(userInactivityTimeout);
+      //   }
 
-        // Only set new timeout if we're not already waiting for a response
-        if (!isWaitingForResponse) {
-          userInactivityTimeout = setTimeout(() => {
-            if (lastOpenAIMessage) {
-              // First timeout: Repeat the last message
-              const message = {
-                type: "conversation.item.create",
-                item: {
-                  type: "message",
-                  role: "user",
-                  content: [
-                    {
-                      type: "input_text",
-                      text: `Tell the user again your last saying: ${lastOpenAIMessage}`,
-                    },
-                  ],
-                },
-              };
-              openAiWs.send(JSON.stringify(message));
-              openAiWs.send(JSON.stringify({ type: "response.create" }));
+      //   // Only set new timeout if we're not already waiting for a response
+      //   if (!isWaitingForResponse) {
+      //     userInactivityTimeout = setTimeout(() => {
+      //       if (lastOpenAIMessage) {
+      //         // First timeout: Repeat the last message
+      //         const message = {
+      //           type: "conversation.item.create",
+      //           item: {
+      //             type: "message",
+      //             role: "user",
+      //             content: [
+      //               {
+      //                 type: "input_text",
+      //                 text: `Tell the user again your last saying: ${lastOpenAIMessage}`,
+      //               },
+      //             ],
+      //           },
+      //         };
+      //         openAiWs.send(JSON.stringify(message));
+      //         openAiWs.send(JSON.stringify({ type: "response.create" }));
 
-              console.log(
-                "No user input... Repeating the last message from OpenAI"
-              );
+      //         console.log(
+      //           "No user input... Repeating the last message from OpenAI"
+      //         );
 
-              // Set the waiting flag
-              isWaitingForResponse = true;
+      //         // Set the waiting flag
+      //         isWaitingForResponse = true;
 
-              // Wait for 3 seconds after the message is repeated
-              setTimeout(() => {
-                if (isWaitingForResponse) {
-                  // If still no response after 3 seconds
-                  const endMessage = {
-                    type: "conversation.item.create",
-                    item: {
-                      type: "message",
-                      role: "user",
-                      content: [
-                        {
-                          type: "input_text",
-                          text: `Tell the user like this: "I haven't heard from you in a while, so I'll end our conversation now. Goodbye! Have a great day!"`,
-                        },
-                      ],
-                    },
-                  };
-                  openAiWs.send(JSON.stringify(endMessage));
-                  openAiWs.send(JSON.stringify({ type: "response.create" }));
+      //         // Wait for 3 seconds after the message is repeated
+      //         setTimeout(() => {
+      //           if (isWaitingForResponse) {
+      //             // If still no response after 3 seconds
+      //             const endMessage = {
+      //               type: "conversation.item.create",
+      //               item: {
+      //                 type: "message",
+      //                 role: "user",
+      //                 content: [
+      //                   {
+      //                     type: "input_text",
+      //                     text: `Tell the user like this: "I haven't heard from you in a while, so I'll end our conversation now. Goodbye! Have a great day!"`,
+      //                   },
+      //                 ],
+      //               },
+      //             };
+      //             openAiWs.send(JSON.stringify(endMessage));
+      //             openAiWs.send(JSON.stringify({ type: "response.create" }));
 
-                  console.log("Still no user input... Ending conversation");
-                }
-              }, 16000);
-            }
-          }, 8000); // Initial inactivity threshold
-        }
-      };
+      // //             console.log("Still no user input... Ending conversation");
+      // //           }
+      // //         }, 16000);
+      // //       }
+      // //     }, 8000); // Initial inactivity threshold
+      // //   }
+      // // };
 
       let botBuffer = Buffer.alloc(0);
+      let pendingFunctionCalls = {};
 
       openAiWs.on("message", async (data) => {
         try {
           const response = JSON.parse(data);
+          
+          // Debug: Log all response types to see what we're receiving
+          // console.log("🔍 Received response type:", response.type);
+          
+          // Log the full response for debugging (only for function-related events)
+          // if (response.type.includes("function") || response.type.includes("tool") || response.type.includes("conversation.item")) {
+          //   console.log("🔍 Full response for function-related event:", JSON.stringify(response, null, 2));
+          // }
+          
+          // --- Function Call Detection for GPT-4o Realtime API ---
+          if (response.type === "conversation.item.created" && response.item && response.item.type === "function_call") {
+            const functionName = response.item.name;
+            const functionCallId = response.item.id;
+            console.log("✅ Function call detected");
+            console.log("🔧 Function name:", functionName);
+          }
+          
+          if (response.type === "response.function_call_arguments.done") {
+            // console.log("✅ RESPONSE FUNCTION CALL DONE - ID:", response.id);
+            console.log("✅ RESPONSE FUNCTION CALL DONE - NAME:", response.name);
+            console.log("✅ RESPONSE FUNCTION CALL DONE - ARGUMENTS:", response.arguments);
+
+            let args = {};
+            try {
+              args = JSON.parse(response.arguments);
+              
+              // Handle the function call based on the function name
+              switch (response.name) {
+                case "location_sms":
+                  console.log("📍 Handling location_sms with content:", args.content);
+                  await locationSMS(args.content, callerNumber);
+                  break;
+                // case "transfer_call":
+                //   console.log("🔄 Handling transfer_call");
+                //   await transferCall(callSid);
+                //   break;
+                // case "end_call":
+                //   console.log("📞 Handling end_call with reason:", args.reason);
+                //   await endCall(connection);
+                //   break;
+                // case "handle_finish":
+                //   console.log("✅ Handling handle_finish with data:", args);
+                //   await handleFinish(args);
+                //   break;
+                // case "delete_order":
+                //   console.log("🗑️ Handling delete_order");
+                //   await deleteOrderCall(pendingOrders[0]);
+                //   break;
+                // case "update_order":
+                //   console.log("🔄 Handling update_order with data:", args);
+                //   await updateOrderCall(pendingOrders[0], args);
+                //   break;
+                default:
+                  console.log("❓ Unknown function call:", response.name);
+              }
+            } catch (e) {
+              console.log(e);
+            }
+          }
+          
+          // Alternative event types to check (in case the API uses different naming)
+          // Check for tool calls (alternative to function calls)
+          // if (response.type === "conversation.item.created" && response.item && response.item.type === "tool_call") {
+          //   console.log("🔧 Tool call detected:", response.item);
+          // }
+          
+          // // Check for any response that might contain function/tool arguments
+          // if (response.type === "response.tool_calls" || response.type === "response.function_calls") {
+          //   console.log("🔧 Tool/Function calls response detected:", response);
+          // }
+          
           if (response.type === "response.audio.done") {
             if (botBuffer.length !== 0) {
               const botBufferToProcess = Buffer.from(botBuffer);
@@ -299,13 +385,13 @@ export const setupOpenAIWebSocket = (fastify) => {
                   `${callerNumber}_temp_pcm.wav`
                 );
 
-                console.log(
-                  `******OpenAI response finished with ${callerNumber}: ` + transcription
-                );
+                // console.log(
+                //   `******OpenAI response finished with ${callerNumber}: ` + transcription
+                // );
                 chatHistory += "bot:" + transcription + "\n";
                 lastOpenAIMessage = transcription;
 
-                handleUserInactivity();
+                // handleUserInactivity();
 
                 // Check if we need to transfer to manager
                 if (shouldTransferToManager || transcription.toLowerCase().includes("connect you with our manager")) {
@@ -368,7 +454,7 @@ export const setupOpenAIWebSocket = (fastify) => {
             const buffer = Buffer.from(response.delta, "base64");
             botBuffer = Buffer.concat([botBuffer, buffer]);
 
-            handleUserInactivity();
+            // handleUserInactivity();
             const audioDelta = {
               event: "media",
               streamSid: streamSid,
@@ -395,7 +481,7 @@ export const setupOpenAIWebSocket = (fastify) => {
           if (response.type === "input_audio_buffer.speech_started") {
             handleSpeechStartedEvent();
             isWaitingForResponse = false; // Reset the waiting flag when user speaks
-            handleUserInactivity();
+            // handleUserInactivity();
           }
         } catch (error) {
           console.error(
@@ -431,29 +517,29 @@ export const setupOpenAIWebSocket = (fastify) => {
               latestMediaTimestamp = 0;
               pendingOrders = await getTodayOrdersByPhone(callerNumber);
 
-              if (pendingOrders?.length > 0) {
-                const lastOrder = pendingOrders[0];
-                const formattedLastOrder = formatPendingOrder(lastOrder);
-                console.log(formattedLastOrder)
-                const contextInjection = {
-                  type: "conversation.item.create",
-                  item: {
-                    type: "message",
-                    role: "user",
-                    content: [
-                      {
-                        type: "input_text",
-                        text: `Note: Here are the previous order from the caller: ${formattedLastOrder}`,
-                      },
-                    ],
-                  },
-                };
-                openAiWs.send(JSON.stringify(contextInjection));
-              }
+              // if (pendingOrders?.length > 0) {
+              //   const lastOrder = pendingOrders[0];
+              //   const formattedLastOrder = formatPendingOrder(lastOrder);
+              //   console.log(formattedLastOrder)
+              //   const contextInjection = {
+              //     type: "conversation.item.create",
+              //     item: {
+              //       type: "message",
+              //       role: "user",
+              //       content: [
+              //         {
+              //           type: "input_text",
+              //           text: `Note: Here are the previous order from the caller: ${formattedLastOrder}`,
+              //         },
+              //       ],
+              //     },
+              //   };
+              //   openAiWs.send(JSON.stringify(contextInjection));
+              // }
               break;
             case "mark":
               if (markQueue.length > 0) {
-                handleUserInactivity();
+                // handleUserInactivity();
                 markQueue.shift();
               }
               break;
@@ -506,7 +592,7 @@ export const setupOpenAIWebSocket = (fastify) => {
           const jsonData = JSON.parse(jsonResponse);
 
           if (
-            !cancelStatus && 
+            !cancelStatus &&
             !jsonData.hasOwnProperty("isOrdered") ||
             (jsonData.hasOwnProperty("isOrdered") &&
               jsonData.isOrdered == false) ||
