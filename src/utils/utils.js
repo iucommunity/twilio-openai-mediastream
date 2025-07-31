@@ -9,10 +9,6 @@ const messagingServiceSid = process.env.MESSAGING_SERVICE_SID;
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
 const twilioPhoneNumber = process.env.TWILIO_PHONE_NUMBER;
-const hermitageNumber = process.env.HERMITAGE_NUMBER;
-const hendersonvilleNumber = process.env.HENDERSONVILLE_NUMBER;
-const hermitageLocation = process.env.HERMITAGE_LOCATION;
-const hendersonvilleLocation = process.env.HENDERSONVILLE_LOCATION;
 
 const client = twilio(accountSid, authToken);
 
@@ -22,7 +18,9 @@ const client = twilio(accountSid, authToken);
  */
 export function endCall(connection) {
   if (connection && connection.close) {
-    connection.close(1000, 'Normal closure');
+    setTimeout(() => {
+      connection.close(1000, 'Normal closure');
+    }, 10000);
   }
 }
 
@@ -32,8 +30,6 @@ export function endCall(connection) {
  * @param {string} callerNumber - Customer's phone number
  */
 export async function locationSMS(content, callerNumber) {
-  console.log("Content:", content);
-  console.log("Caller Number:", callerNumber);
   await client.messages.create({
     body: content,
     messagingServiceSid: messagingServiceSid,
@@ -52,10 +48,33 @@ export async function transferCall(callSid) {
 
 /**
  * Handles order completion (new order).
- * @param {object} orderData - { name, phone, foods, location, time, totalPrice }
+ * @param {object} orderData - { name, foods, location, time, totalPrice }
  */
-export async function handleFinish(orderData) {
-  await addOrder(orderData.name, orderData.phone, orderData.foods, orderData.location, orderData.time, orderData.totalPrice);
+export async function handleFinish(orderData, callerNumber) {
+  await addOrder(orderData.name, callerNumber, orderData.food, orderData.location, orderData.time, orderData.price);
+  const user_message = `
+    Thank you, ${orderData.name}, for your order!
+    Order Details:
+    - Items: ${orderData.food}
+    - Price: ${orderData.price}
+    - Location: ${orderData.location}
+    - Time: ${orderData.time}
+    We appreciate your business and look forward to serving you. If you have any questions, please reply to this message.`
+
+  const manager_message = `
+      New order: ${orderData.name} ordered ${orderData.food} (${orderData.price}) at ${orderData.location} for ${orderData.time}.`
+
+  await client.messages.create({
+    body: user_message,
+    messagingServiceSid: messagingServiceSid,
+    to: callerNumber,
+  });
+
+  await client.messages.create({
+    body: manager_message,
+    messagingServiceSid: messagingServiceSid,
+    to: managerNumber,
+  });
 }
 
 /**
