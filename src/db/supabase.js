@@ -162,9 +162,6 @@ export async function getTodayOrdersByPhone(phone) {
     console.log(phone)
     const startOfDay = moment.tz("America/Chicago").startOf("day").format("YYYY-MM-DDT00:00:00.000[Z]");
     const endOfDay = moment.tz("America/Chicago").endOf("day").format("YYYY-MM-DDT23:59:59.999[Z]");
-    
-
-
     console.log(startOfDay, endOfDay)
     const { data, error } = await supabase
       .from("orders")
@@ -177,7 +174,6 @@ export async function getTodayOrdersByPhone(phone) {
       console.error(`[Supabase] Error fetching today's orders for ${phone}: ${error.message}`);
       throw error;
     }
-
     return data;
   } catch (error) {
     console.error(`[Supabase] Unexpected error in getTodayOrdersByPhone: ${error.message}`);

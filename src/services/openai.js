@@ -3,7 +3,6 @@ import dotenv from "dotenv";
 import moment from "moment-timezone";
 import { addOrder, deleteOrder, getTodayOrdersByPhone, updateOrder } from "../db/supabase.js";
 import { formatPendingOrder } from "../utils/db.utils.js"
-import twilio from "twilio";
 import { SYSTEM_MESSAGE } from "../utils/constants.js";
 import {
   endCall,
@@ -89,30 +88,48 @@ export const setupOpenAIWebSocket = (fastify) => {
 
         openAiWs.send(JSON.stringify(initialConversationItem));
         openAiWs.send(JSON.stringify({ type: "response.create" }));
+
+        if (pendingOrders?.length > 0) {
+          const lastOrder = pendingOrders[0];
+
+          const contextInjection = {
+            type: "conversation.item.create",
+            item: {
+              type: "message",
+              role: "user",
+              content: [
+                {
+                  type: "input_text",
+                  text: `Note: Here are the previous order from the caller: ${lastOrder}`,
+                },
+              ],
+            },
+          };
+          openAiWs.send(JSON.stringify(contextInjection));
+        }
       };
 
+      // Handle interruption when the caller's speech starts
       const handleSpeechStartedEvent = () => {
         if (markQueue.length > 0 && responseStartTimestampTwilio != null) {
-          const elapsedTime =
-            latestMediaTimestamp - responseStartTimestampTwilio;
+          const elapsedTime = latestMediaTimestamp - responseStartTimestampTwilio;
 
           if (lastAssistantItem) {
             const truncateEvent = {
-              type: "conversation.item.truncate",
+              type: 'conversation.item.truncate',
               item_id: lastAssistantItem,
               content_index: 0,
-              audio_end_ms: elapsedTime,
+              audio_end_ms: elapsedTime
             };
             openAiWs.send(JSON.stringify(truncateEvent));
           }
 
-          connection.send(
-            JSON.stringify({
-              event: "clear",
-              streamSid: streamSid,
-            })
-          );
+          connection.send(JSON.stringify({
+            event: 'clear',
+            streamSid: streamSid
+          }));
 
+          // Reset
           markQueue = [];
           lastAssistantItem = null;
           responseStartTimestampTwilio = null;
@@ -134,7 +151,7 @@ export const setupOpenAIWebSocket = (fastify) => {
       openAiWs.on("message", async (data) => {
         try {
           const response = JSON.parse(data);
-          
+
           if (response.type === "response.audio.delta" && response.delta) {
             const audioDelta = {
               event: "media",
@@ -155,13 +172,17 @@ export const setupOpenAIWebSocket = (fastify) => {
             sendMark(connection, streamSid);
           }
 
+          if (response.type === 'input_audio_buffer.speech_started') {
+            handleSpeechStartedEvent();
+          }
+
           // --- Function Call Detection for GPT-4o Realtime API ---
           if (response.type === "conversation.item.created" && response.item && response.item.type === "function_call") {
             const functionName = response.item.name;
             console.log("✅ Function call detected");
             console.log("🔧 Function name:", functionName);
           }
-          
+
           if (response.type === "response.function_call_arguments.done") {
             // console.log("✅ RESPONSE FUNCTION CALL DONE - ID:", response.id);
             console.log("✅ RESPONSE FUNCTION CALL DONE - NAME:", response.name);
@@ -170,7 +191,6 @@ export const setupOpenAIWebSocket = (fastify) => {
             let args = {};
             try {
               args = JSON.parse(response.arguments);
-              
               // Handle the function call based on the function name
               switch (response.name) {
                 case "location_sms":
@@ -188,16 +208,18 @@ export const setupOpenAIWebSocket = (fastify) => {
                 case "handle_finish":
                   console.log("✅ Handling handle_finish with data:", args);
                   handleFinish(args, callerNumber);
-                  endCall(connection);
+                  setTimeout(() => {
+                    endCall(connection);
+                  }, 7000);
                   break;
-                // case "delete_order":
-                //   console.log("🗑️ Handling delete_order");
-                //   await deleteOrderCall(pendingOrders[0]);
-                //   break;
-                // case "update_order":
-                //   console.log("🔄 Handling update_order with data:", args);
-                //   await updateOrderCall(pendingOrders[0], args);
-                //   break;
+                case "delete_order":
+                  console.log("🗑️ Handling delete_order");
+                  await deleteOrderCall(pendingOrders[0]);
+                  break;
+                case "update_order":
+                  console.log("🔄 Handling update_order with data:", args);
+                  await updateOrderCall(pendingOrders[0], args);
+                  break;
                 default:
                   console.log("❓ Unknown function call:", response.name);
               }
@@ -238,26 +260,6 @@ export const setupOpenAIWebSocket = (fastify) => {
               responseStartTimestampTwilio = null;
               latestMediaTimestamp = 0;
               pendingOrders = await getTodayOrdersByPhone(callerNumber);
-
-              // if (pendingOrders?.length > 0) {
-              //   const lastOrder = pendingOrders[0];
-              //   const formattedLastOrder = formatPendingOrder(lastOrder);
-              //   console.log(formattedLastOrder)
-              //   const contextInjection = {
-              //     type: "conversation.item.create",
-              //     item: {
-              //       type: "message",
-              //       role: "user",
-              //       content: [
-              //         {
-              //           type: "input_text",
-              //           text: `Note: Here are the previous order from the caller: ${formattedLastOrder}`,
-              //         },
-              //       ],
-              //     },
-              //   };
-              //   openAiWs.send(JSON.stringify(contextInjection));
-              // }
               break;
             case "mark":
               if (markQueue.length > 0) {

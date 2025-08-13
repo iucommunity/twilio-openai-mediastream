@@ -20,7 +20,7 @@ export function endCall(connection) {
   if (connection && connection.close) {
     setTimeout(() => {
       connection.close(1000, 'Normal closure');
-    }, 10000);
+    }, 7000);
   }
 }
 
@@ -51,7 +51,6 @@ export async function transferCall(callSid) {
  * @param {object} orderData - { name, foods, location, time, totalPrice }
  */
 export async function handleFinish(orderData, callerNumber) {
-  await addOrder(orderData.name, callerNumber, orderData.food, orderData.location, orderData.time, orderData.price);
   const user_message = `
     Thank you, ${orderData.name}, for your order!
     Order Details:
@@ -75,6 +74,12 @@ export async function handleFinish(orderData, callerNumber) {
     messagingServiceSid: messagingServiceSid,
     to: managerNumber,
   });
+
+  try {
+    await addOrder(orderData.name, callerNumber, orderData.food, orderData.location, orderData.time, orderData.price);
+  } catch (error) {
+    console.error('Failed to add order:', error);
+  }
 }
 
 /**
@@ -91,5 +96,5 @@ export async function deleteOrderCall(order) {
  * @param {object} newData - { name, foods, location, time, totalPrice }
  */
 export async function updateOrderCall(oldOrder, newData) {
-  await updateOrder(oldOrder, newData.name, newData.foods, newData.location, newData.time, newData.totalPrice);
+  await updateOrder(oldOrder, newData.name, newData.food, newData.location, newData.time, newData.price);
 } 
