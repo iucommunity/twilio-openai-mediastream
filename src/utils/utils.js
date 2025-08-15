@@ -95,6 +95,34 @@ export async function deleteOrderCall(order) {
  * @param {object} oldOrder - The existing order object (must include id)
  * @param {object} newData - { name, foods, location, time, totalPrice }
  */
-export async function updateOrderCall(oldOrder, newData) {
-  await updateOrder(oldOrder, newData.name, newData.food, newData.location, newData.time, newData.price);
+export async function updateOrderCall(oldOrder, newData, callerNumber) {
+  const user_message = `
+    Thank you, ${newData.name}, for your updated order!
+    Updated Order Details:
+    - Items: ${newData.food}
+    - Price: ${newData.price}
+    - Location: ${newData.location}
+    - Time: ${newData.time}
+    We appreciate your business and look forward to serving you. If you have any questions, please reply to this message.`
+
+  const manager_message = `
+      Updated order: ${newData.name} ordered ${newData.food} (${newData.price}) at ${newData.location} for ${newData.time}.`
+
+  await client.messages.create({
+    body: user_message,
+    messagingServiceSid: messagingServiceSid,
+    to: callerNumber,
+  });
+
+  await client.messages.create({
+    body: manager_message,
+    messagingServiceSid: messagingServiceSid,
+    to: managerNumber,
+  });
+
+  try {
+    await updateOrder(oldOrder, newData.name, newData.food, newData.location, newData.time, newData.price);
+  } catch (error) {
+    console.error('Failed to add order:', error);
+  }
 } 

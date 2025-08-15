@@ -88,10 +88,16 @@ export const setupOpenAIWebSocket = (fastify) => {
 
         openAiWs.send(JSON.stringify(initialConversationItem));
         openAiWs.send(JSON.stringify({ type: "response.create" }));
+      };
 
+      const sendPreviousOrderContext = (pendingOrders) => {
         if (pendingOrders?.length > 0) {
           const lastOrder = pendingOrders[0];
-
+          console.log("Previous Order:", lastOrder);
+          
+          // Format the order in a clear, structured way for the model
+          const formattedOrder = formatPendingOrder(lastOrder);
+          
           const contextInjection = {
             type: "conversation.item.create",
             item: {
@@ -100,7 +106,7 @@ export const setupOpenAIWebSocket = (fastify) => {
               content: [
                 {
                   type: "input_text",
-                  text: `Note: Here are the previous order from the caller: ${lastOrder}`,
+                  text: `[SYSTEM CONTEXT]: The caller has a previous order from today that you can access, modify, or delete. Here are the complete order details:\n\n${formattedOrder}\n\nYou have access to these functions: delete_order() to delete this order, update_order() to modify it, or handle_finish() to complete the order. Use these functions when the caller requests changes to their existing order.`,
                 },
               ],
             },
@@ -218,7 +224,10 @@ export const setupOpenAIWebSocket = (fastify) => {
                   break;
                 case "update_order":
                   console.log("🔄 Handling update_order with data:", args);
-                  await updateOrderCall(pendingOrders[0], args);
+                  await updateOrderCall(pendingOrders[0], args, callerNumber);
+                  setTimeout(() => {
+                    endCall(connection);
+                  }, 7000);
                   break;
                 default:
                   console.log("❓ Unknown function call:", response.name);
@@ -260,6 +269,7 @@ export const setupOpenAIWebSocket = (fastify) => {
               responseStartTimestampTwilio = null;
               latestMediaTimestamp = 0;
               pendingOrders = await getTodayOrdersByPhone(callerNumber);
+              sendPreviousOrderContext(pendingOrders);
               break;
             case "mark":
               if (markQueue.length > 0) {

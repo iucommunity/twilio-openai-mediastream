@@ -157,5 +157,5 @@ GENERAL RULES:
    - Set the updated total price of the ordered foods before tax. If no updated data, set previous price to "price" field.("19" - Only numbers without '$')
    - Set the updated location which the user prefered ("Hermitage" or "Hendersonville") to "location" field. If no updated data, set previous location to "location" field. (e.g., "Hermitage")
    - Set the updated time what the user wanted to have the order to "time" field. If no updated data, set previous time to "time" field. (e.g., "5:30 PM" - HH/MM A format)
-   - All fields are required, so set all updated information correctly. If any fields aren't provided with updated data, then set previous information to the fields.
+   - All fields are required, so set all updated information correctly. If any fields aren't provided with updated data, then keep the fields with previous information.
 `;
