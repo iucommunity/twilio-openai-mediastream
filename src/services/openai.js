@@ -1,8 +1,6 @@
 import WebSocket from "ws";
 import dotenv from "dotenv";
-import moment from "moment-timezone";
-import { addOrder, deleteOrder, getTodayOrdersByPhone, updateOrder } from "../db/supabase.js";
-import { formatPendingOrder } from "../utils/db.utils.js"
+import { getTodayOrdersByPhone } from "../db/supabase.js";
 import { SYSTEM_MESSAGE } from "../utils/constants.js";
 import {
   endCall,
@@ -10,7 +8,8 @@ import {
   transferCall,
   handleFinish,
   deleteOrderCall,
-  updateOrderCall
+  updateOrderCall,
+  formatPendingOrder
 } from '../utils/utils.js';
 // Import functionTools from functionDeclarations.js
 import { functionTools } from "../utils/functionDeclarations.js";
