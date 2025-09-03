@@ -155,13 +155,14 @@ export async function getTodayOrders() {
 /**
  * Fetches today's orders for a specific phone number
  * @param {string} phone - Customer's phone number
+ * @param {string} timezone - Timezone to use for date calculations (e.g., "America/Chicago")
  * @returns {Promise<Array>} - List of today's orders for this caller
  */
-export async function getTodayOrdersByPhone(phone) {
+export async function getTodayOrdersByPhone(phone, timezone = "America/Chicago") {
   try {
     console.log(phone)
-    const startOfDay = moment.tz("America/Chicago").startOf("day").format("YYYY-MM-DDT00:00:00.000[Z]");
-    const endOfDay = moment.tz("America/Chicago").endOf("day").format("YYYY-MM-DDT23:59:59.999[Z]");
+    const startOfDay = moment.tz(timezone).startOf("day").format("YYYY-MM-DDT00:00:00.000[Z]");
+    const endOfDay = moment.tz(timezone).endOf("day").format("YYYY-MM-DDT23:59:59.999[Z]");
     console.log(startOfDay, endOfDay)
     const { data, error } = await supabase
       .from("orders")
