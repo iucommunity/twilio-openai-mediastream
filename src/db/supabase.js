@@ -181,3 +181,142 @@ export async function getTodayOrdersByPhone(phone, timezone = "America/Chicago")
     throw error;
   }
 }
+
+/**
+ * Fetches user_id from ai_phones table by phone number
+ * @param {string} phone - Phone number to search for
+ * @returns {Promise<string|null>} - User ID or null if not found
+ */
+export async function getUserIdByPhone(phone) {
+  try {
+    const { data, error } = await supabase
+      .from("ai_phones")
+      .select("user_id")
+      .eq("phone", phone)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        // No rows found
+        console.log(`[Supabase] No user found for phone: ${phone}`);
+        return null;
+      }
+      console.error(`[Supabase] Error fetching user_id for phone ${phone}: ${error.message}`);
+      throw error;
+    }
+
+    console.log(`[Supabase] Found user_id: ${data.user_id} for phone: ${phone}`);
+    return data.user_id;
+  } catch (error) {
+    console.error(`[Supabase] Unexpected error in getUserIdByPhone: ${error.message}`);
+    throw error;
+  }
+}
+
+/**
+ * Fetches all restaurants for a specific user_id
+ * @param {string} userId - User ID to search for
+ * @returns {Promise<Array>} - List of restaurants
+ */
+export async function getRestaurantsByUserId(userId) {
+  try {
+    const { data, error } = await supabase
+      .from("restaurants")
+      .select("*")
+      .eq("user_id", userId);
+
+    if (error) {
+      console.error(`[Supabase] Error fetching restaurants for user_id ${userId}: ${error.message}`);
+      throw error;
+    }
+
+    console.log(`[Supabase] Found ${data.length} restaurants for user_id: ${userId}`);
+    return data;
+  } catch (error) {
+    console.error(`[Supabase] Unexpected error in getRestaurantsByUserId: ${error.message}`);
+    throw error;
+  }
+}
+
+/**
+ * Fetches all restaurant locations for a specific restaurant_id
+ * @param {string} restaurantId - Restaurant ID to search for
+ * @returns {Promise<Array>} - List of restaurant locations
+ */
+export async function getRestaurantLocationsByRestaurantId(restaurantId) {
+  try {
+    const { data, error } = await supabase
+      .from("restaurant_locations")
+      .select("*")
+      .eq("restaurant_id", restaurantId);
+
+    if (error) {
+      console.error(`[Supabase] Error fetching restaurant locations for restaurant_id ${restaurantId}: ${error.message}`);
+      throw error;
+    }
+
+    console.log(`[Supabase] Found ${data.length} locations for restaurant_id: ${restaurantId}`);
+    return data;
+  } catch (error) {
+    console.error(`[Supabase] Unexpected error in getRestaurantLocationsByRestaurantId: ${error.message}`);
+    throw error;
+  }
+}
+
+/**
+ * Fetches all menu items for a specific restaurant_id
+ * @param {string} restaurantId - Restaurant ID to search for
+ * @returns {Promise<Array>} - List of menu items
+ */
+export async function getMenuItemsByRestaurantId(restaurantId) {
+  try {
+    const { data, error } = await supabase
+      .from("menu_items")
+      .select("*")
+      .eq("restaurant_id", restaurantId);
+
+    if (error) {
+      console.error(`[Supabase] Error fetching menu items for restaurant_id ${restaurantId}: ${error.message}`);
+      throw error;
+    }
+
+    console.log(`[Supabase] Found ${data.length} menu items for restaurant_id: ${restaurantId}`);
+    return data;
+  } catch (error) {
+    console.error(`[Supabase] Unexpected error in getMenuItemsByRestaurantId: ${error.message}`);
+    throw error;
+  }
+}
+
+/**
+ * Fetches customer name from customers table by user_id and customer_phone
+ * @param {string} userId - User ID to search for
+ * @param {string} customerPhone - Customer phone number to search for
+ * @returns {Promise<string|null>} - Customer name or null if not found
+ */
+export async function getCustomerNameByUserIdAndPhone(userId, customerPhone) {
+  try {
+    const { data, error } = await supabase
+      .from("customers")
+      .select("customer_name")
+      .eq("user_id", userId)
+      .eq("customer_phone", customerPhone)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') {
+        // No rows found
+        console.log(`[Supabase] No customer found for user_id: ${userId} and phone: ${customerPhone}`);
+        return null;
+      }
+      console.error(`[Supabase] Error fetching customer name for user_id ${userId} and phone ${customerPhone}: ${error.message}`);
+      throw error;
+    }
+
+    console.log(`[Supabase] Found customer: ${data.customer_name} for user_id: ${userId} and phone: ${customerPhone}`);
+    return data.customer_name;
+  } catch (error) {
+    console.error(`[Supabase] Unexpected error in getCustomerNameByUserIdAndPhone: ${error.message}`);
+    throw error;
+  }
+}
