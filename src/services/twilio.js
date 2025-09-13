@@ -7,7 +7,8 @@ export const setupTwilioRoutes = (fastify) => {
   fastify.all("/incoming-call", async (request, reply) => {
     // console.log("REQUEST:", request)
     const callerNumber = request.body.From;
-    console.log(`[Twilio] Incoming call from: ${callerNumber}`);
+    const destinationNumber = request.body.To;  // Add this line
+    console.log(`[Twilio] Incoming call from: ${callerNumber} to: ${destinationNumber}`);    
 
     // Generate TwiML response for call handling
     const twimlResponse = `<?xml version="1.0" encoding="UTF-8"?>
