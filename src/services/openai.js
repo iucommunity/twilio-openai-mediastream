@@ -132,8 +132,7 @@ GENERAL RULES:
     • Description: ${restaurant.description || "No description available"}
     • Locations:
       ${locationsText || "No locations available"}
-    • Hours: ${restaurant.hours || "Hours not specified"}
-    • Policies: ${restaurant.policies || "Standard restaurant policies apply"}
+    • Preparation Time: ${restaurant.prep_time || "Preparation time not specified"}
 
   2.2) [Food Menu] (Tax: ${restaurant.tax_rate || "6.75"}% added to all orders):
   ${menuText || "Menu items not available"}
