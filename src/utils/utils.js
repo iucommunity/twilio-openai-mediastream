@@ -1,6 +1,12 @@
-import { addOrder, updateOrder, deleteOrder } from '../db/supabase.js';
-import twilio from 'twilio';
-import dotenv from 'dotenv';
+import {
+  addOrder,
+  updateOrder,
+  deleteOrder,
+  addNewCustomer,
+  addCallRecord,
+} from "../db/supabase.js";
+import twilio from "twilio";
+import dotenv from "dotenv";
 
 dotenv.config();
 
@@ -19,7 +25,7 @@ const client = twilio(accountSid, authToken);
 export function endCall(connection) {
   if (connection && connection.close) {
     setTimeout(() => {
-      connection.close(1000, 'Normal closure');
+      connection.close(1000, "Normal closure");
     }, 7000);
   }
 }
@@ -48,20 +54,33 @@ export async function transferCall(callSid) {
 
 /**
  * Handles order completion (new order).
- * @param {object} orderData - { name, foods, location, time, totalPrice }
+ * @param {object} orderData - { customer_name, order_items, total_amount, location, order_time }
+ * @param {string} callerNumber - Customer's phone number
+ * @param {string} userId - Restaurant user ID
+ * @param {string} customerId - Customer ID
  */
-export async function handleFinish(orderData, callerNumber) {
+export async function handleFinish(
+  orderData,
+  callerNumber,
+  userId,
+  customerId
+) {
+  // Format order items for display
+  const itemsText = orderData.order_items
+    .map((item) => `${item.count}x ${item.name} ($${item.price} each)`)
+    .join(", ");
+
   const user_message = `
-    Thank you, ${orderData.name}, for your order!
+    Thank you, ${orderData.customer_name}, for your order!
     Order Details:
-    - Items: ${orderData.food}
-    - Price: ${orderData.price}
+    - Items: ${itemsText}
+    - Total: $${orderData.total_amount}
     - Location: ${orderData.location}
-    - Time: ${orderData.time}
-    We appreciate your business and look forward to serving you. If you have any questions, please reply to this message.`
+    - Pickup Time: ${orderData.order_time}
+    We appreciate your business and look forward to serving you. If you have any questions, please reply to this message.`;
 
   const manager_message = `
-      New order: ${orderData.name} ordered ${orderData.food} (${orderData.price}) at ${orderData.location} for ${orderData.time}.`
+      New order: ${orderData.customer_name} ordered ${itemsText} (Total: $${orderData.total_amount}) at ${orderData.location} for ${orderData.order_time}.`;
 
   await client.messages.create({
     body: user_message,
@@ -76,9 +95,17 @@ export async function handleFinish(orderData, callerNumber) {
   });
 
   try {
-    await addOrder(orderData.name, callerNumber, orderData.food, orderData.location, orderData.time, orderData.price);
+    await addOrder(
+      userId,
+      customerId,
+      orderData.order_items,
+      orderData.total_amount,
+      orderData.order_time,
+      orderData.location,
+      callerNumber
+    );
   } catch (error) {
-    console.error('Failed to add order:', error);
+    console.error("Failed to add order:", error);
   }
 }
 
@@ -93,20 +120,34 @@ export async function deleteOrderCall(order) {
 /**
  * Updates an order.
  * @param {object} oldOrder - The existing order object (must include id)
- * @param {object} newData - { name, foods, location, time, totalPrice }
+ * @param {object} newData - { customer_name, order_items, total_amount, location, order_time }
+ * @param {string} callerNumber - Customer's phone number
+ * @param {string} userId - Restaurant user ID
+ * @param {string} customerId - Customer ID
  */
-export async function updateOrderCall(oldOrder, newData, callerNumber) {
+export async function updateOrderCall(
+  oldOrder,
+  newData,
+  callerNumber,
+  userId,
+  customerId
+) {
+  // Format order items for display
+  const itemsText = newData.order_items
+    .map((item) => `${item.count}x ${item.name} ($${item.price} each)`)
+    .join(", ");
+
   const user_message = `
-    Thank you, ${newData.name}, for your updated order!
+    Thank you, ${newData.customer_name}, for your updated order!
     Updated Order Details:
-    - Items: ${newData.food}
-    - Price: ${newData.price}
+    - Items: ${itemsText}
+    - Total: $${newData.total_amount}
     - Location: ${newData.location}
-    - Time: ${newData.time}
-    We appreciate your business and look forward to serving you. If you have any questions, please reply to this message.`
+    - Pickup Time: ${newData.order_time}
+    We appreciate your business and look forward to serving you. If you have any questions, please reply to this message.`;
 
   const manager_message = `
-      Updated order: ${newData.name} ordered ${newData.food} (${newData.price}) at ${newData.location} for ${newData.time}.`
+      Updated order: ${newData.customer_name} ordered ${itemsText} (Total: $${newData.total_amount}) at ${newData.location} for ${newData.order_time}.`;
 
   await client.messages.create({
     body: user_message,
@@ -121,20 +162,94 @@ export async function updateOrderCall(oldOrder, newData, callerNumber) {
   });
 
   try {
-    await updateOrder(oldOrder, newData.name, newData.food, newData.location, newData.time, newData.price);
+    await updateOrder(
+      oldOrder,
+      userId,
+      customerId,
+      newData.order_items,
+      newData.total_amount,
+      newData.order_time,
+      newData.location,
+      callerNumber
+    );
   } catch (error) {
-    console.error('Failed to add order:', error);
+    console.error("Failed to update order:", error);
   }
-} 
+}
 
 /**
  * Returns formatted order as a string
- * @param {object} order - Object to be formatted.
+ * @param {object} order - Object to be formatted with new schema
  */
 export const formatPendingOrder = (order) => {
-  return `Customer: ${order.name} (${order.phone})
-Items: ${order.foods}
-Pickup Time: ${order.time}
-Location: ${order.location}
-Total Price: $${order.price}`;
+  // Format order items for display
+  const itemsText = order.order_items
+    .map((item) => `${item.count}x ${item.name} ($${item.price} each)`)
+    .join(", ");
+
+  // Format location - handle both string and object formats
+  let locationText = order.location;
+  if (typeof order.location === "object" && order.location !== null) {
+    const { name, address, city, state, zip_code } = order.location;
+    locationText = `${name || "Location"}: ${
+      address || "Address not available"
+    }${city ? ` (${city}, ${state}${zip_code ? ` ${zip_code}` : ""})` : ""}`;
+  }
+
+  return `Items: ${itemsText}
+Pickup Time: ${order.order_time}
+Location: ${locationText}
+Total Price: $${order.total_amount}`;
+};
+
+/**
+ * Handles getting caller's name and creating new customer record if needed
+ * @param {string} callerName - The caller's name
+ * @param {string} callerPhone - The caller's phone number
+ * @param {string} userId - The restaurant's user ID
+ * @returns {Promise<Object>} - The customer object (existing or newly created) with id
+ */
+export async function getCallerName(callerName, callerPhone, userId) {
+  try {
+    console.log(
+      `[Utils] Processing caller name: ${callerName} for phone: ${callerPhone}`
+    );
+
+    // Add new customer (function will check if exists first)
+    const customer = await addNewCustomer(userId, callerPhone, callerName);
+
+    console.log(
+      `[Utils] Customer processed successfully: ${customer.customer_name} (ID: ${customer.id})`
+    );
+    return customer;
+  } catch (error) {
+    console.error(`[Utils] Error processing caller name: ${error.message}`);
+    throw error;
+  }
+}
+
+/**
+ * Records a call completion in the database
+ * @param {string} userId - Restaurant user ID
+ * @param {string} customerId - Customer ID (can be null)
+ * @param {string} phone - Customer phone number
+ * @param {number} duration - Call duration in seconds
+ * @param {string} status - Call status ('completed' or 'failed')
+ */
+export async function recordCallCompletion(
+  userId,
+  customerId,
+  phone,
+  duration,
+  status
+) {
+  try {
+    console.log(
+      `[Utils] Recording call completion: ${status} (${duration}s) for ${phone}`
+    );
+    await addCallRecord(userId, customerId, phone, duration, status);
+  } catch (error) {
+    console.error(`[Utils] Error recording call completion: ${error.message}`);
+    // Don't throw error - call recording failure shouldn't break the call flow
+  }
 }

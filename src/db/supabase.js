@@ -2,7 +2,6 @@ import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import moment from "moment";
 
-
 // Load environment variables
 dotenv.config();
 
@@ -14,27 +13,37 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /**
  * Adds a new order to the Supabase database
- * @param {string} name - Customer name
- * @param {string} phone - Customer phone number
- * @param {string} foods - Ordered food items
+ * @param {string} userId - Restaurant user ID
+ * @param {string} customerId - Customer ID
+ * @param {Array} orderItems - Array of order items with name, price, count
+ * @param {number} totalAmount - Total order amount
+ * @param {string} orderTime - Order time
  * @param {string} location - Restaurant location
- * @param {string} time - Order time
- * @param {number} price - Total price
+ * @param {string} phone - Customer phone number
  * @returns {Promise<void>}
  */
-export async function addOrder(name, phone, foods, location, time, price) {
+export async function addOrder(
+  userId,
+  customerId,
+  orderItems,
+  totalAmount,
+  orderTime,
+  location,
+  phone
+) {
   try {
     // Insert order data into the database
     const { data, error } = await supabase
       .from("orders")
       .insert([
         {
-          name,
-          phone,
-          foods,
-          location,
-          price,
-          time,
+          user_id: userId,
+          customer_id: customerId,
+          order_items: orderItems, // JSONB array with name, price, count
+          total_amount: totalAmount,
+          order_time: orderTime,
+          location: location,
+          phone: phone,
         },
       ])
       .select();
@@ -55,13 +64,25 @@ export async function addOrder(name, phone, foods, location, time, price) {
 /**
  * Updates an existing order in the Supabase database
  * @param {object} oldOrder - The existing order object (must include ID)
- * @param {string} foods - Updated food items
- * @param {string} time - Updated time
+ * @param {string} userId - Restaurant user ID
+ * @param {string} customerId - Customer ID
+ * @param {Array} orderItems - Updated order items with name, price, count
+ * @param {number} totalAmount - Updated total amount
+ * @param {string} orderTime - Updated order time
  * @param {string} location - Updated location
- * @param {number} price - Updated price
+ * @param {string} phone - Customer phone number
  * @returns {Promise<void>}
  */
-export async function updateOrder(oldOrder, name, foods, location, time, price) {
+export async function updateOrder(
+  oldOrder,
+  userId,
+  customerId,
+  orderItems,
+  totalAmount,
+  orderTime,
+  location,
+  phone
+) {
   try {
     const orderId = oldOrder?.id;
 
@@ -72,23 +93,29 @@ export async function updateOrder(oldOrder, name, foods, location, time, price) 
     const { data, error } = await supabase
       .from("orders")
       .update({
-        name,
-        foods,
-        time,
-        location,
-        price,
+        user_id: userId,
+        customer_id: customerId,
+        order_items: orderItems, // JSONB array with name, price, count
+        total_amount: totalAmount,
+        order_time: orderTime,
+        location: location,
+        phone: phone,
       })
       .eq("id", orderId)
       .select();
 
     if (error) {
-      console.error(`[Supabase] Error updating order ID ${orderId}: ${error.message}`);
+      console.error(
+        `[Supabase] Error updating order ID ${orderId}: ${error.message}`
+      );
       throw error;
     }
 
     console.log(`[Supabase] Order updated successfully. ID: ${orderId}`);
   } catch (error) {
-    console.error(`[Supabase] Unexpected error during update: ${error.message}`);
+    console.error(
+      `[Supabase] Unexpected error during update: ${error.message}`
+    );
     throw error;
   }
 }
@@ -106,19 +133,20 @@ export async function deleteOrder(order) {
       throw new Error("Invalid order object: missing ID");
     }
 
-    const { error } = await supabase
-      .from("orders")
-      .delete()
-      .eq("id", orderId);
+    const { error } = await supabase.from("orders").delete().eq("id", orderId);
 
     if (error) {
-      console.error(`[Supabase] Error deleting order ID ${orderId}: ${error.message}`);
+      console.error(
+        `[Supabase] Error deleting order ID ${orderId}: ${error.message}`
+      );
       throw error;
     }
 
     console.log(`[Supabase] Order deleted successfully. ID: ${orderId}`);
   } catch (error) {
-    console.error(`[Supabase] Unexpected error during deletion: ${error.message}`);
+    console.error(
+      `[Supabase] Unexpected error during deletion: ${error.message}`
+    );
     throw error;
   }
 }
@@ -141,13 +169,17 @@ export async function getTodayOrders() {
       .order("updated_at", { ascending: false });
 
     if (error) {
-      console.error(`[Supabase] Error fetching today's orders: ${error.message}`);
+      console.error(
+        `[Supabase] Error fetching today's orders: ${error.message}`
+      );
       throw error;
     }
 
     return data;
   } catch (error) {
-    console.error(`[Supabase] Unexpected error in getTodayOrders: ${error.message}`);
+    console.error(
+      `[Supabase] Unexpected error in getTodayOrders: ${error.message}`
+    );
     throw error;
   }
 }
@@ -158,12 +190,21 @@ export async function getTodayOrders() {
  * @param {string} timezone - Timezone to use for date calculations (e.g., "America/Chicago")
  * @returns {Promise<Array>} - List of today's orders for this caller
  */
-export async function getTodayOrdersByPhone(phone, timezone = "America/Chicago") {
+export async function getTodayOrdersByPhone(
+  phone,
+  timezone = "America/Chicago"
+) {
   try {
-    console.log(phone)
-    const startOfDay = moment.tz(timezone).startOf("day").format("YYYY-MM-DDT00:00:00.000[Z]");
-    const endOfDay = moment.tz(timezone).endOf("day").format("YYYY-MM-DDT23:59:59.999[Z]");
-    console.log(startOfDay, endOfDay)
+    console.log(phone);
+    const startOfDay = moment
+      .tz(timezone)
+      .startOf("day")
+      .format("YYYY-MM-DDT00:00:00.000[Z]");
+    const endOfDay = moment
+      .tz(timezone)
+      .endOf("day")
+      .format("YYYY-MM-DDT23:59:59.999[Z]");
+    console.log(startOfDay, endOfDay);
     const { data, error } = await supabase
       .from("orders")
       .select("*")
@@ -172,12 +213,16 @@ export async function getTodayOrdersByPhone(phone, timezone = "America/Chicago")
       .lte("updated_at", endOfDay)
       .order("updated_at", { ascending: false });
     if (error) {
-      console.error(`[Supabase] Error fetching today's orders for ${phone}: ${error.message}`);
+      console.error(
+        `[Supabase] Error fetching today's orders for ${phone}: ${error.message}`
+      );
       throw error;
     }
     return data;
   } catch (error) {
-    console.error(`[Supabase] Unexpected error in getTodayOrdersByPhone: ${error.message}`);
+    console.error(
+      `[Supabase] Unexpected error in getTodayOrdersByPhone: ${error.message}`
+    );
     throw error;
   }
 }
@@ -196,19 +241,25 @@ export async function getUserIdByPhone(phone) {
       .single();
 
     if (error) {
-      if (error.code === 'PGRST116') {
+      if (error.code === "PGRST116") {
         // No rows found
         console.log(`[Supabase] No user found for phone: ${phone}`);
         return null;
       }
-      console.error(`[Supabase] Error fetching user_id for phone ${phone}: ${error.message}`);
+      console.error(
+        `[Supabase] Error fetching user_id for phone ${phone}: ${error.message}`
+      );
       throw error;
     }
 
-    console.log(`[Supabase] Found user_id: ${data.user_id} for phone: ${phone}`);
+    console.log(
+      `[Supabase] Found user_id: ${data.user_id} for phone: ${phone}`
+    );
     return data.user_id;
   } catch (error) {
-    console.error(`[Supabase] Unexpected error in getUserIdByPhone: ${error.message}`);
+    console.error(
+      `[Supabase] Unexpected error in getUserIdByPhone: ${error.message}`
+    );
     throw error;
   }
 }
@@ -226,14 +277,20 @@ export async function getRestaurantsByUserId(userId) {
       .eq("user_id", userId);
 
     if (error) {
-      console.error(`[Supabase] Error fetching restaurants for user_id ${userId}: ${error.message}`);
+      console.error(
+        `[Supabase] Error fetching restaurants for user_id ${userId}: ${error.message}`
+      );
       throw error;
     }
 
-    console.log(`[Supabase] Found ${data.length} restaurants for user_id: ${userId}`);
+    console.log(
+      `[Supabase] Found ${data.length} restaurants for user_id: ${userId}`
+    );
     return data;
   } catch (error) {
-    console.error(`[Supabase] Unexpected error in getRestaurantsByUserId: ${error.message}`);
+    console.error(
+      `[Supabase] Unexpected error in getRestaurantsByUserId: ${error.message}`
+    );
     throw error;
   }
 }
@@ -251,14 +308,20 @@ export async function getRestaurantLocationsByRestaurantId(restaurantId) {
       .eq("restaurant_id", restaurantId);
 
     if (error) {
-      console.error(`[Supabase] Error fetching restaurant locations for restaurant_id ${restaurantId}: ${error.message}`);
+      console.error(
+        `[Supabase] Error fetching restaurant locations for restaurant_id ${restaurantId}: ${error.message}`
+      );
       throw error;
     }
 
-    console.log(`[Supabase] Found ${data.length} locations for restaurant_id: ${restaurantId}`);
+    console.log(
+      `[Supabase] Found ${data.length} locations for restaurant_id: ${restaurantId}`
+    );
     return data;
   } catch (error) {
-    console.error(`[Supabase] Unexpected error in getRestaurantLocationsByRestaurantId: ${error.message}`);
+    console.error(
+      `[Supabase] Unexpected error in getRestaurantLocationsByRestaurantId: ${error.message}`
+    );
     throw error;
   }
 }
@@ -276,14 +339,20 @@ export async function getMenuItemsByRestaurantId(restaurantId) {
       .eq("restaurant_id", restaurantId);
 
     if (error) {
-      console.error(`[Supabase] Error fetching menu items for restaurant_id ${restaurantId}: ${error.message}`);
+      console.error(
+        `[Supabase] Error fetching menu items for restaurant_id ${restaurantId}: ${error.message}`
+      );
       throw error;
     }
 
-    console.log(`[Supabase] Found ${data.length} menu items for restaurant_id: ${restaurantId}`);
+    console.log(
+      `[Supabase] Found ${data.length} menu items for restaurant_id: ${restaurantId}`
+    );
     return data;
   } catch (error) {
-    console.error(`[Supabase] Unexpected error in getMenuItemsByRestaurantId: ${error.message}`);
+    console.error(
+      `[Supabase] Unexpected error in getMenuItemsByRestaurantId: ${error.message}`
+    );
     throw error;
   }
 }
@@ -304,19 +373,173 @@ export async function getCustomerNameByUserIdAndPhone(userId, customerPhone) {
       .single();
 
     if (error) {
-      if (error.code === 'PGRST116') {
+      if (error.code === "PGRST116") {
         // No rows found
-        console.log(`[Supabase] No customer found for user_id: ${userId} and phone: ${customerPhone}`);
+        console.log(
+          `[Supabase] No customer found for user_id: ${userId} and phone: ${customerPhone}`
+        );
         return null;
       }
-      console.error(`[Supabase] Error fetching customer name for user_id ${userId} and phone ${customerPhone}: ${error.message}`);
+      console.error(
+        `[Supabase] Error fetching customer name for user_id ${userId} and phone ${customerPhone}: ${error.message}`
+      );
       throw error;
     }
 
-    console.log(`[Supabase] Found customer: ${data.customer_name} for user_id: ${userId} and phone: ${customerPhone}`);
+    console.log(
+      `[Supabase] Found customer: ${data.customer_name} for user_id: ${userId} and phone: ${customerPhone}`
+    );
     return data.customer_name;
   } catch (error) {
-    console.error(`[Supabase] Unexpected error in getCustomerNameByUserIdAndPhone: ${error.message}`);
+    console.error(
+      `[Supabase] Unexpected error in getCustomerNameByUserIdAndPhone: ${error.message}`
+    );
+    throw error;
+  }
+}
+
+/**
+ * Fetches all menu categories for a specific restaurant_id
+ * @param {string} restaurantId - Restaurant ID to search for
+ * @returns {Promise<Array>} - List of menu categories
+ */
+export async function getMenuCategoriesByRestaurantId(restaurantId) {
+  try {
+    const { data, error } = await supabase
+      .from("menu_categories")
+      .select("*")
+      .eq("restaurant_id", restaurantId)
+      .order("display_order", { ascending: true });
+
+    if (error) {
+      console.error(
+        `[Supabase] Error fetching menu categories for restaurant_id ${restaurantId}: ${error.message}`
+      );
+      throw error;
+    }
+
+    console.log(
+      `[Supabase] Found ${data.length} menu categories for restaurant_id: ${restaurantId}`
+    );
+    return data;
+  } catch (error) {
+    console.error(
+      `[Supabase] Unexpected error in getMenuCategoriesByRestaurantId: ${error.message}`
+    );
+    throw error;
+  }
+}
+
+/**
+ * Adds a new customer to the customers table
+ * @param {string} userId - User ID (restaurant owner)
+ * @param {string} customerPhone - Customer's phone number
+ * @param {string} customerName - Customer's name
+ * @returns {Promise<Object>} - The created customer object
+ */
+export async function addNewCustomer(userId, customerPhone, customerName) {
+  try {
+    // First check if customer already exists
+    const { data: existingCustomer, error: checkError } = await supabase
+      .from("customers")
+      .select("id, customer_name")
+      .eq("user_id", userId)
+      .eq("customer_phone", customerPhone)
+      .single();
+
+    if (checkError && checkError.code !== "PGRST116") {
+      // PGRST116 means no rows found, which is what we want for new customers
+      console.error(
+        `[Supabase] Error checking existing customer: ${checkError.message}`
+      );
+      throw checkError;
+    }
+
+    if (existingCustomer) {
+      console.log(
+        `[Supabase] Customer already exists: ${existingCustomer.customer_name} (${customerPhone})`
+      );
+      return existingCustomer;
+    }
+
+    // Insert new customer
+    const { data, error } = await supabase
+      .from("customers")
+      .insert([
+        {
+          user_id: userId,
+          customer_phone: customerPhone,
+          customer_name: customerName,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+      ])
+      .select()
+      .single();
+
+    if (error) {
+      console.error(`[Supabase] Error adding new customer: ${error.message}`);
+      throw error;
+    }
+
+    console.log(
+      `[Supabase] New customer added successfully: ${customerName} (${customerPhone})`
+    );
+    return data;
+  } catch (error) {
+    console.error(
+      `[Supabase] Unexpected error in addNewCustomer: ${error.message}`
+    );
+    throw error;
+  }
+}
+
+/**
+ * Adds a call record to the calls table
+ * @param {string} userId - Restaurant user ID
+ * @param {string} customerId - Customer ID (can be null if customer not identified)
+ * @param {string} phone - Customer phone number
+ * @param {number} duration - Call duration in seconds
+ * @param {string} status - Call status ('completed' if order placed, 'failed' if no order)
+ * @returns {Promise<Object>} - The created call record
+ */
+export async function addCallRecord(
+  userId,
+  customerId,
+  phone,
+  duration,
+  status
+) {
+  try {
+    const { data, error } = await supabase
+      .from("calls")
+      .insert([
+        {
+          user_id: userId,
+          customer_id: customerId,
+          phone: phone,
+          duration: duration,
+          status: status,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+      ])
+      .select()
+      .single();
+
+    if (error) {
+      console.error(`[Supabase] Error adding call record: ${error.message}`);
+      throw error;
+    }
+
+    console.log(
+      `[Supabase] Call record added successfully: ${status} (${duration}s) for ${phone}`
+    );
+    return data;
+  } catch (error) {
+    console.error(
+      `[Supabase] Unexpected error in addCallRecord: ${error.message}`
+    );
     throw error;
   }
 }

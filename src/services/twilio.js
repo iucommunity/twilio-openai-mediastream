@@ -1,9 +1,10 @@
-import { 
-  getUserIdByPhone, 
-  getRestaurantsByUserId, 
-  getRestaurantLocationsByRestaurantId, 
+import {
+  getUserIdByPhone,
+  getRestaurantsByUserId,
+  getRestaurantLocationsByRestaurantId,
   getMenuItemsByRestaurantId,
-  getCustomerNameByUserIdAndPhone 
+  getMenuCategoriesByRestaurantId,
+  getCustomerNameByUserIdAndPhone,
 } from "../db/supabase.js";
 
 /**
@@ -14,12 +15,16 @@ import {
  */
 async function fetchRestaurantData(destinationNumber, callerNumber) {
   try {
-    console.log(`[Twilio] Fetching restaurant data for destination: ${destinationNumber}`);
-    
+    console.log(
+      `[Twilio] Fetching restaurant data for destination: ${destinationNumber}`
+    );
+
     // Step 1: Get user_id from destination number
     const userId = await getUserIdByPhone(destinationNumber);
     if (!userId) {
-      throw new Error(`No user found for destination number: ${destinationNumber}`);
+      throw new Error(
+        `No user found for destination number: ${destinationNumber}`
+      );
     }
     console.log(`[Twilio] Found user_id: ${userId}`);
 
@@ -29,35 +34,45 @@ async function fetchRestaurantData(destinationNumber, callerNumber) {
       throw new Error(`No restaurants found for user_id: ${userId}`);
     }
     if (restaurants.length > 1) {
-      console.warn(`[Twilio] Multiple restaurants found for user_id: ${userId}, using the first one`);
+      console.warn(
+        `[Twilio] Multiple restaurants found for user_id: ${userId}, using the first one`
+      );
     }
     const restaurant = restaurants[0];
-    console.log(`[Twilio] Found restaurant: ${restaurant.name || restaurant.id}`);
+    console.log(
+      `[Twilio] Found restaurant: ${restaurant.name || restaurant.id}`
+    );
 
-    // Step 3: Get restaurant locations and menu items in parallel
-    const [locations, menuItems] = await Promise.all([
+    // Step 3: Get restaurant locations, menu items, and menu categories in parallel
+    const [locations, menuItems, menuCategories] = await Promise.all([
       getRestaurantLocationsByRestaurantId(restaurant.id),
-      getMenuItemsByRestaurantId(restaurant.id)
+      getMenuItemsByRestaurantId(restaurant.id),
+      getMenuCategoriesByRestaurantId(restaurant.id),
     ]);
 
     // Step 4: Get customer name if available
-    const customerName = await getCustomerNameByUserIdAndPhone(userId, callerNumber);
+    const customerName = await getCustomerNameByUserIdAndPhone(
+      userId,
+      callerNumber
+    );
 
     const restaurantData = {
       userId,
       restaurant,
       locations,
       menuItems,
+      menuCategories,
       customerName,
       callerNumber,
-      destinationNumber
+      destinationNumber,
     };
 
     console.log(`[Twilio] Restaurant data fetched successfully:`, {
       restaurantName: restaurant.name || restaurant.id,
       locationsCount: locations.length,
       menuItemsCount: menuItems.length,
-      customerName: customerName || 'Not found'
+      menuCategoriesCount: menuCategories.length,
+      customerName: customerName || "Not found",
     });
 
     return restaurantData;
@@ -77,10 +92,15 @@ export const setupTwilioRoutes = (fastify) => {
     try {
       const callerNumber = request.body.From;
       const destinationNumber = request.body.To;
-      console.log(`[Twilio] Incoming call from: ${callerNumber} to: ${destinationNumber}`);
+      console.log(
+        `[Twilio] Incoming call from: ${callerNumber} to: ${destinationNumber}`
+      );
 
       // Fetch complete restaurant data for system prompt generation
-      const restaurantData = await fetchRestaurantData(destinationNumber, callerNumber);
+      const restaurantData = await fetchRestaurantData(
+        destinationNumber,
+        callerNumber
+      );
 
       // Generate TwiML response for call handling with restaurant data
       const twimlResponse = `<?xml version="1.0" encoding="UTF-8"?>
@@ -90,22 +110,24 @@ export const setupTwilioRoutes = (fastify) => {
                   <Stream url="wss://${request.headers.host}/media-stream">
                     <Parameter name="caller" value="${callerNumber}"/>
                     <Parameter name="destination" value="${destinationNumber}"/>
-                    <Parameter name="restaurantData" value='${JSON.stringify(restaurantData).replace(/'/g, "&apos;")}'/>
+                    <Parameter name="restaurantData" value='${JSON.stringify(
+                      restaurantData
+                    ).replace(/'/g, "&apos;")}'/>
                   </Stream>
               </Connect>
           </Response>`;
-      
+
       reply.type("text/xml").send(twimlResponse);
     } catch (error) {
       console.error(`[Twilio] Error handling incoming call: ${error.message}`);
-      
+
       // Fallback TwiML response in case of error
       const fallbackResponse = `<?xml version="1.0" encoding="UTF-8"?>
           <Response>
               <Say>Sorry, we're experiencing technical difficulties. Please try again later.</Say>
               <Hangup/>
           </Response>`;
-      
+
       reply.type("text/xml").send(fallbackResponse);
     }
   });
