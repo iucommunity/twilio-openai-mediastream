@@ -237,7 +237,7 @@ export async function getUserIdByPhone(phone) {
     const { data, error } = await supabase
       .from("ai_phones")
       .select("user_id")
-      .eq("phone", phone)
+      .eq("phone_number", phone)
       .single();
 
     if (error) {
