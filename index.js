@@ -56,39 +56,39 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
       console.log(`getUserIdByPhone("${testPhone}") =>`, userId);
 
       // 2. Test getRestaurantsByUserId
-      // if (userId || testUserId) {
-      //   const restaurants = await getRestaurantsByUserId(userId || testUserId);
-      //   console.log(
-      //     `getRestaurantsByUserId("${userId || testUserId}") =>`,
-      //     restaurants
-      //   );
+      if (userId || testUserId) {
+        const restaurants = await getRestaurantsByUserId(userId || testUserId);
+        console.log(
+          `getRestaurantsByUserId("${userId || testUserId}") =>`,
+          restaurants
+        );
 
-      //   // 3. Test getRestaurantLocationsByRestaurantId
-      //   if (restaurants && restaurants.length > 0) {
-      //     const restaurantId =
-      //       testRestaurantId || restaurants[0].id || restaurants[0].restaurant_id;
-      //     const locations = await getRestaurantLocationsByRestaurantId(
-      //       restaurantId
-      //     );
-      //     console.log(
-      //       `getRestaurantLocationsByRestaurantId("${restaurantId}") =>`,
-      //       locations
-      //     );
-      //   } else if (testRestaurantId) {
-      //     const locations = await getRestaurantLocationsByRestaurantId(
-      //       testRestaurantId
-      //     );
-      //     console.log(
-      //       `getRestaurantLocationsByRestaurantId("${testRestaurantId}") =>`,
-      //       locations
-      //     );
-      //   } else {
-      //     console.log("No restaurants found to test locations.");
-      //   }
-      // }
-      // else {
+        // 3. Test getRestaurantLocationsByRestaurantId
+        if (restaurants && restaurants.length > 0) {
+          const restaurantId =
+            testRestaurantId || restaurants[0].id || restaurants[0].restaurant_id;
+          const locations = await getRestaurantLocationsByRestaurantId(
+            restaurantId
+          );
+          console.log(
+            `getRestaurantLocationsByRestaurantId("${restaurantId}") =>`,
+            locations
+          );
+        } else if (testRestaurantId) {
+          const locations = await getRestaurantLocationsByRestaurantId(
+            testRestaurantId
+          );
+          console.log(
+            `getRestaurantLocationsByRestaurantId("${testRestaurantId}") =>`,
+            locations
+          );
+        } else {
+          console.log("No restaurants found to test locations.");
+        }
+      }
+      else {
         console.log("No userId found to test getRestaurantsByUserId.");
-      // }
+      }
     } catch (err) {
       console.error("Error during Supabase DB test logic:", err);
     }
