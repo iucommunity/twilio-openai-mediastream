@@ -560,7 +560,7 @@ export const setupOpenAIWebSocket = (fastify) => {
                   console.log("👤 Handling get_caller_name with data:", args);
                   if (restaurantData && restaurantData.userId) {
                     try {
-                      const customer = await getCallerName(
+                      const customer = getCallerName(
                         args.caller_name,
                         callerNumber,
                         restaurantData.userId
