@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
-import moment from "moment";
+import moment from "moment-timezone";
 
 // Load environment variables
 dotenv.config();
