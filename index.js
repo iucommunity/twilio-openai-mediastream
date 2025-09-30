@@ -10,10 +10,14 @@ import {
   getUserIdByPhone,
   getRestaurantsByUserId,
   getRestaurantLocationsByRestaurantId,
+  getMenuItemsByRestaurantId,
+  getMenuCategoriesByRestaurantId,
+  getCustomerNameByUserIdAndPhone,
 } from "./src/db/supabase.js";
 
 // Example test values
-const testPhone = process.env.TEST_PHONE || "+12104050222"; // Set a test phone in your .env
+const testPhone = process.env.TEST_PHONE || "+13614705787"; // Set a test phone in your .env
+const testCallerPhone = process.env.TEST_CALLER_PHONE || "+12104050222";
 const testUserId = process.env.TEST_USER_ID; // Optionally set a test user id in your .env
 const testRestaurantId = process.env.TEST_RESTAURANT_ID; // Optionally set a test restaurant id in your .env
 
@@ -57,9 +61,10 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
 
       // 2. Test getRestaurantsByUserId
       if (userId || testUserId) {
-        const restaurants = await getRestaurantsByUserId(userId || testUserId);
+        const effectiveUserId = userId || testUserId;
+        const restaurants = await getRestaurantsByUserId(effectiveUserId);
         console.log(
-          `getRestaurantsByUserId("${userId || testUserId}") =>`,
+          `getRestaurantsByUserId("${effectiveUserId}") =>`,
           restaurants
         );
 
@@ -67,13 +72,45 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
         if (restaurants && restaurants.length > 0) {
           const restaurantId =
             testRestaurantId || restaurants[0].id || restaurants[0].restaurant_id;
-          const locations = await getRestaurantLocationsByRestaurantId(
-            restaurantId
-          );
+          const [locations, menuItems, menuCategories] = await Promise.all([
+            getRestaurantLocationsByRestaurantId(restaurantId),
+            getMenuItemsByRestaurantId(restaurantId),
+            getMenuCategoriesByRestaurantId(restaurantId),
+          ]);
           console.log(
             `getRestaurantLocationsByRestaurantId("${restaurantId}") =>`,
             locations
           );
+
+          // Build and log full restaurantData used for system prompt
+          let customerName = "";
+          try {
+            customerName =
+              (await getCustomerNameByUserIdAndPhone(
+                effectiveUserId,
+                testCallerPhone
+              )) || "";
+          } catch (_) {}
+
+          const primary = restaurants[0];
+          const restaurantData = {
+            userId: effectiveUserId,
+            restaurant: {
+              name: primary.restaurant_name || primary.name || "",
+              description: primary.description || "",
+              tax_rate: primary.tax ?? primary.tax_rate ?? 6.75,
+              prep_time:
+                (Array.isArray(primary.prep_time)
+                  ? primary.prep_time.map((p) => p?.value || p).join(", ")
+                  : primary.prep_time) || "20-30 minutes",
+            },
+            locations: locations || [],
+            menuItems: menuItems || [],
+            menuCategories: menuCategories || [],
+            customerName,
+          };
+
+          console.log("=== restaurantData for system prompt ===\n" + JSON.stringify(restaurantData, null, 2));
         } else if (testRestaurantId) {
           const locations = await getRestaurantLocationsByRestaurantId(
             testRestaurantId
