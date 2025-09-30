@@ -365,7 +365,6 @@ export async function getMenuItemsByRestaurantId(restaurantId) {
           );
           throw itemsErr;
         }
-        console.log(JSON.stringify(items, null, 2));
         return {
           category: category.name || category.category || "",
           items: (items || []).map((it) => ({
@@ -378,7 +377,6 @@ export async function getMenuItemsByRestaurantId(restaurantId) {
     );
 
     // Return as array of { category, items: [...] }
-    console.log(JSON.stringify(result, null, 2));
     return result;
   } catch (error) {
     console.error(
