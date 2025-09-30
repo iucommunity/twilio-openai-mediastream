@@ -628,10 +628,9 @@ export const setupOpenAIWebSocket = (fastify) => {
                 if (restaurantDataParam) {
                   restaurantData = restaurantDataParam;
                   console.log("[WebSocket] Restaurant data loaded:", {
-                    restaurantName: restaurantData.restaurant?.name,
+                    restaurantName: restaurantData.restaurant?.restaurant_name,
                     locationsCount: restaurantData.locations?.length,
-                    menuItemsCount: restaurantData.menuItems?.length,
-                    menuCategoriesCount: restaurantData.menuCategories?.length,
+                    menuCategoriesCount: restaurantData.menuItems?.length,
                     customerName: restaurantData.customerName,
                   });
                 } else {
