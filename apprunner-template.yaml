@@ -71,7 +71,7 @@ Resources:
   AppRunnerConnection:
     Type: AWS::AppRunner::Connection
     Properties:
-      ConnectionName: twilio-openai-mediastream-github-connection
+      ConnectionName: twilio-openai-mediastream
       ProviderType: GITHUB
 
   AppRunnerService:
