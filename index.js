@@ -71,7 +71,7 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
         if (restaurants && restaurants.length > 0) {
           const restaurantId =
             testRestaurantId || restaurants[0].id || restaurants[0].restaurant_id;
-          const [locations, categoriesWithItems] = await Promise.all([
+          const [locations, menuItemsByCategory] = await Promise.all([
             getRestaurantLocationsByRestaurantId(restaurantId),
             getMenuItemsByRestaurantId(restaurantId),
           ]);
@@ -91,10 +91,6 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
           } catch (_) {}
 
           const primary = restaurants[0];
-          const categories = categoriesWithItems?.categories || [];
-          const flattenedItems = categories.flatMap((c) =>
-            (c.items || []).map((item) => ({ ...item, category_id: c.id }))
-          );
           const restaurantData = {
             userId: effectiveUserId,
             restaurant: {
@@ -107,8 +103,9 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
                   : primary.prep_time) || "20-30 minutes",
             },
             locations: locations || [],
-            menuItems: flattenedItems,
-            menuCategories: categories.map(({ items, ...rest }) => rest),
+            // Use the new structure returned by getMenuItemsByRestaurantId
+            // [{ category: string, items: [{ name, description, price }] }]
+            menuItems: menuItemsByCategory || [],
             customerName,
           };
 
