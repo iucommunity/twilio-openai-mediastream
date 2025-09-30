@@ -3,7 +3,6 @@ import {
   getRestaurantsByUserId,
   getRestaurantLocationsByRestaurantId,
   getMenuItemsByRestaurantId,
-  getMenuCategoriesByRestaurantId,
   getCustomerNameByUserIdAndPhone,
 } from "../db/supabase.js";
 
@@ -47,7 +46,6 @@ async function fetchRestaurantData(destinationNumber, callerNumber) {
     const [locations, menuItems, menuCategories] = await Promise.all([
       getRestaurantLocationsByRestaurantId(restaurant.id),
       getMenuItemsByRestaurantId(restaurant.id),
-      getMenuCategoriesByRestaurantId(restaurant.id),
     ]);
 
     // Step 4: Get customer name if available
