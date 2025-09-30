@@ -347,11 +347,11 @@ export const setupOpenAIWebSocket = (fastify) => {
                     restaurantData.customerName
                   }! Thank you for calling ${
                     restaurantData.restaurant.name || "our restaurant"
-                  }, I am your friendly virtual assistant here to take your order or to answer your questions. I see you're a returning customer!`
+                  }, I am your friendly virtual assistant here to take your order or to answer your questions. If at any point you would like to speak with our manager, simply press 0 or say connect me to the manager. I see you're a returning customer!`
                 : `Hello there! Thank you for calling ${
                     restaurantData.restaurant.name || "our restaurant"
-                  }, I am your friendly virtual assistant here to take your order or to answer your questions. Could I get your name, please?`
-            } If at any point you would like to speak with our manager, simply press 0 or say connect me to the manager."`
+                  }, I am your friendly virtual assistant here to take your order or to answer your questions. If at any point you would like to speak with our manager, simply press 0 or say connect me to the manager. Could I get your name, please?`
+            }"`
           : 'Greet the user with "Hello there! Thank you for calling Tutti Da Gio, I am your friendly virtual assistant here to take your order or to answer your questions. If at any point you would like to speak with our manager, simply press 0 or say connect me to the manager. Could I get your name, please?"';
 
         const initialConversationItem = {
