@@ -560,12 +560,12 @@ export const setupOpenAIWebSocket = (fastify) => {
                   console.log("👤 Handling get_caller_name with data:", args);
                   if (restaurantData && restaurantData.userId) {
                     try {
-                      const customer = getCallerName(
+                      const customer = await getCallerName(
                         args.caller_name,
                         callerNumber,
                         restaurantData.userId
                       );
-                      customerId = customer.id; // Store the customer ID for use in orders
+                      customerId = customer?.id || null; // Store the customer ID for use in orders
                       console.log(
                         `[OpenAI] Customer record processed for: ${args.caller_name} (ID: ${customerId})`
                       );
@@ -585,6 +585,14 @@ export const setupOpenAIWebSocket = (fastify) => {
               }
             } catch (e) {
               console.log(e);
+            }
+            // After handling a function call, prompt the model to continue its turn
+            try {
+              if (openAiWs.readyState === WebSocket.OPEN) {
+                openAiWs.send(JSON.stringify({ type: "response.create" }));
+              }
+            } catch (err) {
+              console.error("[OpenAI] Failed to request next response:", err);
             }
           }
         } catch (error) {
