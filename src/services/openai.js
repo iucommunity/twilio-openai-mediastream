@@ -1,7 +1,7 @@
 import WebSocket from "ws";
 import dotenv from "dotenv";
 import { getTodayOrdersByPhone } from "../db/supabase.js";
-import { SYSTEM_MESSAGE } from "../utils/constants.js";
+import { SYSTEM_MESSAGE, SampleRestaurantData } from "../utils/constants.js";
 import {
   endCall,
   locationSMS,
@@ -16,90 +16,142 @@ import {
 // Import functionTools from functionDeclarations.js
 import { functionTools } from "../utils/functionDeclarations.js";
 
+
 /**
  * Generates a dynamic system prompt using restaurant data
  * @param {Object} restaurantData - Complete restaurant data object
  * @returns {string} - Dynamic system prompt
  */
 function generateSystemPrompt(restaurantData) {
-  const { restaurant, locations, menuItems, menuCategories, customerName } =
-    restaurantData;
+  const { restaurant: rawRestaurant = {}, locations = [], menuItems = [], customerName } =
+    restaurantData || {};
+
+  // Normalize restaurant fields
+  const normalizePrepTime = (prep) => {
+    if (!prep) return "Preparation time not specified";
+    if (Array.isArray(prep)) {
+      // Handle arrays of objects like { from, to, prep }
+      const formatted = prep
+        .map((p) => {
+          if (p && typeof p === "object") {
+            // If object resembles a time window with prep minutes
+            const from = p.from || p.From;
+            const to = p.to || p.To;
+            const prepVal = p.prep ?? p.Prep ?? p.minutes ?? p.Minutes;
+            if (from && to && (prepVal != null)) {
+              const minutes = String(prepVal).trim();
+              return `${from}–${to}: ${minutes} min`;
+            }
+            // Otherwise try common value holder or first value
+            return p.value ?? p.Value ?? Object.values(p)[0] ?? null;
+          }
+          return p;
+        })
+        .filter((v) => v != null && v !== "")
+        .join("; ");
+      return formatted || "Preparation time not specified";
+    }
+    if (typeof prep === "object") {
+      try {
+        const from = prep.from || prep.From;
+        const to = prep.to || prep.To;
+        const prepVal = prep.prep ?? prep.Prep ?? prep.minutes ?? prep.Minutes;
+        if (from && to && (prepVal != null)) {
+          const minutes = String(prepVal).trim();
+          return `${from}–${to}: ${minutes} min`;
+        }
+        const parts = Object.entries(prep)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(", ");
+        return parts || "Preparation time not specified";
+      } catch {
+        return String(prep);
+      }
+    }
+    return String(prep);
+  };
+
+  const normalizeOpenTime = (openTime) => {
+    if (!openTime) return "Hours not specified";
+    const formatEntry = (e) => {
+      if (!e || typeof e !== "object") return null;
+      const day = e.Date || e.day || e.Day;
+      const from = e.From || e.from;
+      const to = e.To || e.to;
+      if (!from || !to) return null;
+      return day ? `${day}: ${from}–${to}` : `${from}–${to}`;
+    };
+    if (Array.isArray(openTime)) {
+      const parts = openTime.map(formatEntry).filter(Boolean).join("; ");
+      return parts || "Hours not specified";
+    }
+    const single = formatEntry(openTime);
+    if (single) return single;
+    try {
+      return Object.entries(openTime)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(", ") || "Hours not specified";
+    } catch {
+      return String(openTime);
+    }
+  };
+
+  const restaurant = {
+    name: rawRestaurant.restaurant_name || rawRestaurant.name || "",
+    description: rawRestaurant.description || "",
+    tax_rate: rawRestaurant.tax ?? rawRestaurant.tax_rate ?? 6.75,
+    prep_time: normalizePrepTime(rawRestaurant.prep_time),
+  };
 
   // Build locations section
-  const locationsText = locations
-    .map(
-      (location) =>
-        `– ${location.name || "Location"}: ${
-          location.address || "Address not available"
-        }${
-          location.city
-            ? ` (${location.city}, ${location.state}${
-                location.zip_code ? ` ${location.zip_code}` : ""
-              })`
-            : ""
-        }`
-    )
+  const locationsText = (locations || [])
+    .map((location) => {
+      const cityLine = location.city
+        ? ` (${location.city}, ${location.state}${location.zip_code ? ` ${location.zip_code}` : ""})`
+        : "";
+      return `– ${location.name || "Location"}: ${
+        location.address || "Address not available"
+      }${cityLine}`;
+    })
     .join("\n    ");
 
-  // Build menu items section using menu categories
+  // Build menu text from structured categories if available: [{ category, items: [{ name, description, price }] }]
   let menuText = "";
-
-  if (menuCategories && menuCategories.length > 0) {
-    // Use menu categories for organization
-    const menuItemsByCategory = {};
-    menuItems.forEach((item) => {
-      const categoryId = item.category_id;
-      if (!menuItemsByCategory[categoryId]) {
-        menuItemsByCategory[categoryId] = [];
-      }
-      menuItemsByCategory[categoryId].push(item);
-    });
-
-    // Sort categories by display_order and build menu text
-    const sortedCategories = menuCategories.sort(
-      (a, b) => (a.display_order || 0) - (b.display_order || 0)
-    );
-
-    menuText = sortedCategories
-      .map((category) => {
-        const categoryItems = menuItemsByCategory[category.id] || [];
-        if (categoryItems.length === 0) return "";
-
-        const itemsText = categoryItems
-          .map(
-            (item, index) =>
-              `${index + 1}. ${item.name} ($${item.price}): ${
-                item.description || "No description available"
-              }.`
-          )
+  if (Array.isArray(menuItems) && menuItems.length > 0 && menuItems[0]?.items) {
+    menuText = menuItems
+      .map((cat) => {
+        const title = cat.category || cat.name || "Menu";
+        const items = Array.isArray(cat.items) ? cat.items : [];
+        if (items.length === 0) return "";
+        const itemsText = items
+          .map((item, index) => {
+            const priceNum = typeof item.price === "number" ? item.price : parseFloat(item.price);
+            const price = isNaN(priceNum) ? "-" : String(priceNum);
+            return `${index + 1}. ${item.name} ($${price}): ${item.description || "No description available"}.`;
+          })
           .join("\n      ");
-
-        return `    ${category.name}:\n      ${itemsText}`;
+        return `    ${title}:\n      ${itemsText}`;
       })
-      .filter((text) => text !== "")
+      .filter(Boolean)
       .join("\n\n  ");
-  } else {
-    // Fallback to organizing by item category field if no menu categories
-    const menuItemsByCategory = {};
-    menuItems.forEach((item) => {
-      const category = item.category || "Other";
-      if (!menuItemsByCategory[category]) {
-        menuItemsByCategory[category] = [];
-      }
-      menuItemsByCategory[category].push(item);
-    });
-
-    menuText = Object.entries(menuItemsByCategory)
+  } else if (Array.isArray(menuItems) && menuItems.length > 0) {
+    // Fallback: attempt to group by 'category' field on each item
+    const grouped = {};
+    for (const item of menuItems) {
+      const key = item.category || "Other";
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(item);
+    }
+    menuText = Object.entries(grouped)
       .map(([category, items]) => {
-        const categoryItems = items
-          .map(
-            (item, index) =>
-              `${index + 1}. ${item.name} ($${item.price}): ${
-                item.description || "No description available"
-              }.`
-          )
+        const itemsText = items
+          .map((item, index) => {
+            const priceNum = typeof item.price === "number" ? item.price : parseFloat(item.price);
+            const price = isNaN(priceNum) ? "-" : String(priceNum);
+            return `${index + 1}. ${item.name} ($${price}): ${item.description || "No description available"}.`;
+          })
           .join("\n      ");
-        return `    ${category}:\n      ${categoryItems}`;
+        return `    ${category}:\n      ${itemsText}`;
       })
       .join("\n\n  ");
   }
@@ -133,6 +185,7 @@ GENERAL RULES:
     • Locations:
       ${locationsText || "No locations available"}
     • Preparation Time: ${restaurant.prep_time || "Preparation time not specified"}
+    • Open Time: ${normalizeOpenTime(rawRestaurant.open_time)}
 
   2.2) [Food Menu] (Tax: ${restaurant.tax_rate || "6.75"}% added to all orders):
   ${menuText || "Menu items not available"}
@@ -224,7 +277,7 @@ export const setupOpenAIWebSocket = (fastify) => {
       let callerNumber;
       let callSid = null;
       let pendingOrders;
-      let restaurantData = null;
+      let restaurantData = SampleRestaurantData;
       let customerId = null;
       let callStartTime = null;
 

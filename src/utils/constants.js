@@ -159,3 +159,356 @@ GENERAL RULES:
    - Set the updated time what the user wanted to have the order to "time" field. If no updated data, set previous time to "time" field. (e.g., "5:30 PM" - HH/MM A format)
    - All fields are required, so set all updated information correctly. If any fields aren't provided with updated data, then keep the fields with previous information.
 `;
+
+//EXAMPLE RESTAURANT DATA
+export const SampleRestaurantData = {
+  "userId": "4271be6b-0239-47fc-8247-e0d6fa5999b9",
+  "restaurant": {
+    "id": "167aa4d5-0b8f-4a5b-97d7-0961d105aeac",
+    "user_id": "4271be6b-0239-47fc-8247-e0d6fa5999b9",
+    "restaurant_name": "Tutti Da Gio",
+    "contact_phone": "+13614705787",
+    "email": "oleksandrlakhman318@gmail.com",
+    "description": "Famous Restaurant which serves various delicious Italian foods.",
+    "tax": 6.75,
+    "created_at": "2025-09-13T06:57:49.097606+00:00",
+    "updated_at": "2025-09-30T13:04:34.821306+00:00",
+    "open_time": [
+      {
+        "To": "9:00 PM",
+        "Date": "Tuesday",
+        "From": "5:00 PM"
+      },
+      {
+        "To": "9:00 PM",
+        "Date": "Wednesday",
+        "From": "5:00 PM"
+      },
+      {
+        "To": "9:00 PM",
+        "Date": "Thursday",
+        "From": "11:01 AM"
+      },
+      {
+        "To": "9:00 PM",
+        "Date": "Friday",
+        "From": "11:01 AM"
+      },
+      {
+        "To": "9:00 PM",
+        "Date": "Saturday",
+        "From": "11:00 AM"
+      }
+    ],
+    "timezone": "CST (UTC-6)",
+    "prep_time": [
+      {
+        "to": "1:00 PM",
+        "from": "9:00 AM",
+        "prep": "15"
+      },
+      {
+        "to": "3:00 PM",
+        "from": "1:00 PM",
+        "prep": "25"
+      },
+      {
+        "to": "5:00 PM",
+        "from": "3:00 PM",
+        "prep": "32"
+      }
+    ]
+  },
+  "locations": [
+    {
+      "id": "4f7c29df-7624-4705-b2f2-dbe6e83e7751",
+      "restaurant_id": "167aa4d5-0b8f-4a5b-97d7-0961d105aeac",
+      "name": "Hermitage",
+      "address": "5851 Old Hickory Blvd",
+      "created_at": "2025-09-13T06:57:49.097606+00:00",
+      "updated_at": "2025-09-15T17:30:33.502991+00:00",
+      "city": "Hermitage",
+      "state": "TN",
+      "zip_code": "37076"
+    },
+    {
+      "id": "a742b92f-76e9-4c8b-af28-92bd65735248",
+      "restaurant_id": "167aa4d5-0b8f-4a5b-97d7-0961d105aeac",
+      "name": "Hendersonville",
+      "address": "393 East Main Street",
+      "created_at": "2025-09-13T07:08:26.555965+00:00",
+      "updated_at": "2025-09-15T17:30:34.539137+00:00",
+      "city": "Hendersonville",
+      "state": "TN",
+      "zip_code": "37075"
+    }
+  ],
+  "menuItems": [
+    {
+      "category": "Antipasto (Appetizers) / Insalata (Salads)",
+      "items": [
+        {
+          "name": "Arancini (Fried Rice Ball)",
+          "description": "Ragu and mozzarella cheese encased in an arborio rice ball, hand-rolled in Sicilian bread crumbs, and deep-fried to perfection.",
+          "price": 6
+        },
+        {
+          "name": "Caprese (Mozzarella and Tomatoes)",
+          "description": "Thick slices of tomatoes and soft, fresh mozzarella with olive oil, decorated with balsamic glaze.",
+          "price": 12
+        },
+        {
+          "name": "Parmigiana (Eggplant and Mozzarella)",
+          "description": "Layers of fried eggplant slices with basil, mozzarella, and sliced egg covered with homemade tomato sauce.",
+          "price": 14
+        },
+        {
+          "name": "Vulcano Insalata (Side / Full Serving)",
+          "description": "Tomatoes, cucumbers, capers, black olives, onion, and romaine lettuce with house-made dressing.",
+          "price": 6
+        }
+      ]
+    },
+    {
+      "category": "Contorni (Sides)",
+      "items": [
+        {
+          "name": "Polpette Pomodoro (Meatballs and Sauce)",
+          "description": "Giovanna's house-made meatballs in marinara, decorated with parmesan cheese and herbs.",
+          "price": 12
+        },
+        {
+          "name": "Gamberi con Aglio e Burro (Shrimp, Garlic, Butter)",
+          "description": "Shrimp cooked with garlic, butter, and herbs.",
+          "price": 9
+        }
+      ]
+    },
+    {
+      "category": "Panini (Italian Sandwiches)",
+      "items": [
+        {
+          "name": "Alicuti (Italian Ham and Pickled Vegetables)",
+          "description": "Fresh oven-baked bread filled with romaine lettuce, prosciutto cotto, mozzarella, tomatoes, and pickled Italian vegetables.",
+          "price": 17
+        },
+        {
+          "name": "Lipari (Prosciutto, Arugula, Mozzarella)",
+          "description": "Homemade bread filled with prosciutto crudo, fresh mozzarella, arugula, and tomatoes.",
+          "price": 18
+        },
+        {
+          "name": "Polpette (Meatballs, Mozzarella)",
+          "description": "Oven-baked bread filled with handmade meatballs, mozzarella, and parmesan cheese, baked to perfection.",
+          "price": 18
+        }
+      ]
+    },
+    {
+      "category": "Pizza",
+      "items": [
+        {
+          "name": "Margherita (Cheese and Basil)",
+          "description": "Fresh mozzarella over basil and simple tomato sauce.",
+          "price": 15
+        },
+        {
+          "name": "Diavola (Pepperoni and Cheese)",
+          "description": "Fresh mozzarella and pepperoni over simple tomato sauce.",
+          "price": 17
+        },
+        {
+          "name": "Capricciosa (Artichoke & Italian Ham)",
+          "description": "Fior di latte mozzarella, artichoke hearts, mushrooms, olives, and prosciutto cotto over tomato sauce.",
+          "price": 18
+        },
+        {
+          "name": "Norma (Eggplant and Ricotta)",
+          "description": "Fresh mozzarella, eggplant, and baked ricotta over tomato sauce.",
+          "price": 14
+        },
+        {
+          "name": "Soppressata (Dry Salami)",
+          "description": "Parmesan, basil, soppressata, mozzarella, and tomato sauce.",
+          "price": 17
+        },
+        {
+          "name": "Calzone (Pizza Pie)",
+          "description": "Prosciutto cotto, mushrooms, mozzarella, and tomato sauce folded inside a pizza.",
+          "price": 17
+        },
+        {
+          "name": "Parma (Prosciutto, Arugula)",
+          "description": "Fresh mozzarella, cherry tomatoes, prosciutto crudo, arugula, and aged parmesan flakes.",
+          "price": 20
+        },
+        {
+          "name": "Quattro Formaggi (Four Cheese)",
+          "description": "Fresh mozzarella, asiago, gorgonzola, and parmesan.",
+          "price": 17
+        },
+        {
+          "name": "Salsicce e Patate (Sausage, Potato)",
+          "description": "Fresh mozzarella, sausage, and roasted potatoes garnished with rosemary.",
+          "price": 18
+        }
+      ]
+    },
+    {
+      "category": "Bambino (Kids Menu)",
+      "items": [
+        {
+          "name": "Pasta al Burro (Pasta with Butter)",
+          "description": "Spaghetti with a little bit of butter.",
+          "price": 6
+        },
+        {
+          "name": "Bambino Pomodoro (Pasta, Marinara)",
+          "description": "Spaghetti in tomato sauce.",
+          "price": 8
+        },
+        {
+          "name": "Bambino Formaggio (Pasta, Cheese)",
+          "description": "Fusilli with a parmesan and mozzarella sauce.",
+          "price": 9
+        },
+        {
+          "name": "Bambino Polpette (Pasta, Meatballs)",
+          "description": "Spaghetti with meatballs and tomato sauce.",
+          "price": 10
+        }
+      ]
+    },
+    {
+      "category": "Primi (Entrees) / Pasta",
+      "items": [
+        {
+          "name": "Sicilian Lasagna (Lasagna with Eggplant)",
+          "description": "Traditional Sicilian lasagna with pasta, eggplant, prosciutto cotto, ragu, mozzarella, and béchamel with hard-boiled eggs.",
+          "price": 19
+        },
+        {
+          "name": "Pasta Aglio e Olio (Olive Oil and Peppers)",
+          "description": "Spaghetti with garlic, oil, parsley, cherry tomatoes, and red peppers.",
+          "price": 13
+        },
+        {
+          "name": "Pasta al Pomodoro (Marinara)",
+          "description": "House-made spaghetti in marinara sauce.",
+          "price": 12
+        },
+        {
+          "name": "Pasta alla Norma (Eggplant and Ricotta)",
+          "description": "House-made tomato sauce, eggplant, baked ricotta, and basil over caserecce.",
+          "price": 15
+        },
+        {
+          "name": "Pasta al Sugo con Polpette (Meatballs)",
+          "description": "House-made meatballs, tomato sauce, basil, and parmesan over spaghetti.",
+          "price": 17
+        },
+        {
+          "name": "Pasta alla Giovannina (Meat Ragu)",
+          "description": "House-made ragu over tagliatelle, decorated with parmesan.",
+          "price": 16
+        },
+        {
+          "name": "Tortellini con Prosciutto e Panna (Italian Ham)",
+          "description": "Prosciutto cotto and parmesan cream sauce over cheese tortellini.",
+          "price": 18
+        },
+        {
+          "name": "Gnocchi ai Pesto (Basil Pesto and Cream)",
+          "description": "Basil pesto cream with pistachio shavings over gnocchi.",
+          "price": 17
+        },
+        {
+          "name": "Gnocchi ai Quattro Formaggi (Four Cheese)",
+          "description": "Mozzarella, asiago, gorgonzola, and pecorino with fried prosciutto over gnocchi.",
+          "price": 17
+        },
+        {
+          "name": "Gnocchi con Gamberi e Zaffrano (Shrimp and Saffron)",
+          "description": "Saffron cream with shrimp and gnocchi.",
+          "price": 18
+        },
+        {
+          "name": "Pasta ai Gamberi e Zucchine (Shrimp and Zucchini)",
+          "description": "Fried zucchini and shrimp in garlic butter sauce over fusilli.",
+          "price": 19
+        },
+        {
+          "name": "Pasta al Salmone (Smoked Salmon and Cream)",
+          "description": "Smoked salmon, cherry tomatoes, parsley, and creamy cheese sauce over fusilli.",
+          "price": 19
+        },
+        {
+          "name": "Pasta alle Vongole (Clams and White Wine)",
+          "description": "White wine cream sauce over tagliatelle and clams, decorated with parsley.",
+          "price": 19
+        }
+      ]
+    },
+    {
+      "category": "Dolce (Desserts)",
+      "items": [
+        {
+          "name": "Bianco e Nero",
+          "description": "Vanilla cream puffs with Nutella mousse and chocolate shavings.",
+          "price": 6
+        },
+        {
+          "name": "Cannolo",
+          "description": "Fried pastry shells filled with ricotta cheese, pistachio, and confectioner's sugar.",
+          "price": 6
+        },
+        {
+          "name": "Tiramisu",
+          "description": "Mascarpone cream and ladyfingers soaked in coffee with chocolate sprinkles.",
+          "price": 6
+        },
+        {
+          "name": "Panna Cotta",
+          "description": "Italian custard with chocolate, caramel, or strawberry sauce.",
+          "price": 6
+        }
+      ]
+    },
+    {
+      "category": "Bevande (Beverages)",
+      "items": [
+        {
+          "name": "Bottled Water",
+          "description": "Bottled Water",
+          "price": 2
+        },
+        {
+          "name": "Pepsi Products (Bottled)",
+          "description": "Pepsi Products (Bottled) (Hendersonville location only)",
+          "price": 3
+        },
+        {
+          "name": "Coke Products (Bottled)",
+          "description": "Coke Products (Bottled) (Hermitage location only)",
+          "price": 3
+        },
+        {
+          "name": "Sparkling Water (Bottled)",
+          "description": "Sparkling Water (Bottled)",
+          "price": 3
+        },
+        {
+          "name": "San Pellegrino Flavors",
+          "description": "San Pellegrino Flavors",
+          "price": 3
+        },
+        {
+          "name": "Espresso",
+          "description": "Espresso",
+          "price": 3
+        }
+      ]
+    }
+  ],
+  "customerName": ""
+}
