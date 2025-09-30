@@ -156,20 +156,10 @@ function generateSystemPrompt(restaurantData) {
       .join("\n\n  ");
   }
 
-  // Build customer greeting
-  const customerGreeting = customerName
-    ? `Hello ${customerName}! Thank you for calling ${
-        restaurant.name || "our restaurant"
-      }, I am your friendly virtual assistant here to take your order or to answer your questions.`
-    : `Hello there! Thank you for calling ${
-        restaurant.name || "our restaurant"
-      }, I am your friendly virtual assistant here to take your order or to answer your questions.`;
-
   const dynamicSystemPrompt = `
 GENERAL RULES:
   - Before calling any function/tool, always say a brief sentence like "Let me check that for you..." so the user knows you're processing their request.
   - Catch the user's name in the first message and use it for the entire conversation.
-  - Limit your max output words to 50 with clear, concise answer.
   - Keep the conversation natural and engaging without interrupting.
 
 1. Role & Processes

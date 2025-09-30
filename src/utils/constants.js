@@ -510,5 +510,5 @@ export const SampleRestaurantData = {
       ]
     }
   ],
-  "customerName": ""
+  "customerName": "Hasan"
 }
