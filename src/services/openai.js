@@ -297,7 +297,7 @@ export const setupOpenAIWebSocket = (fastify) => {
 
       // Initialize OpenAI WebSocket connection
       const openAiWs = new WebSocket(
-        "wss://api.openai.com/v1/realtime?model=gpt-realtime-2025-08-28",
+        "wss://api.openai.com/v1/realtime?model=gpt-realtime",
         {
           headers: {
             Authorization: `Bearer ${OPENAI_API_KEY}`,
