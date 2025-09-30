@@ -319,6 +319,7 @@ export const setupOpenAIWebSocket = (fastify) => {
           : SYSTEM_MESSAGE +
             ". Please keep your responses concise and limit them to 4096 tokens.";
 
+        console.log("=================System Prompt=================", systemPrompt);
         const sessionUpdate = {
           type: "session.update",
           session: {
