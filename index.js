@@ -74,8 +74,8 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
             testRestaurantId || restaurants[0].id || restaurants[0].restaurant_id;
           const [locations, menuItems, menuCategories] = await Promise.all([
             getRestaurantLocationsByRestaurantId(restaurantId),
-            getMenuItemsByRestaurantId(restaurantId),
             getMenuCategoriesByRestaurantId(restaurantId),
+            getMenuItemsByRestaurantId(restaurantId),
           ]);
           console.log(
             `getRestaurantLocationsByRestaurantId("${restaurantId}") =>`,

@@ -408,8 +408,7 @@ export async function getMenuCategoriesByRestaurantId(restaurantId) {
     const { data, error } = await supabase
       .from("menu_categories")
       .select("*")
-      .eq("restaurant_id", restaurantId)
-      .order("display_order", { ascending: true });
+      .eq("restaurant_id", restaurantId);
 
     if (error) {
       console.error(
