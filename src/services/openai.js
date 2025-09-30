@@ -622,10 +622,11 @@ export const setupOpenAIWebSocket = (fastify) => {
 
               // Extract restaurant data from parameters
               try {
-                const restaurantDataParam =
-                  data.start.customParameters.restaurantData;
+                // const restaurantDataParam =
+                //   data.start.customParameters.restaurantData;
+                const restaurantDataParam = SampleRestaurantData;
                 if (restaurantDataParam) {
-                  restaurantData = JSON.parse(restaurantDataParam);
+                  restaurantData = restaurantDataParam;
                   console.log("[WebSocket] Restaurant data loaded:", {
                     restaurantName: restaurantData.restaurant?.name,
                     locationsCount: restaurantData.locations?.length,
