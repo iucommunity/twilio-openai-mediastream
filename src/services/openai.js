@@ -159,7 +159,6 @@ function generateSystemPrompt(restaurantData) {
   const dynamicSystemPrompt = `
 GENERAL RULES:
   - Before calling any function/tool, always say a brief sentence like "Let me check that for you..." so the user knows you're processing their request.
-  - Catch the user's name in the first message and use it for the entire conversation.
   - Keep the conversation natural and engaging without interrupting.
 
 1. Role & Processes
