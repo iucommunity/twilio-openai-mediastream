@@ -351,11 +351,11 @@ export async function getMenuItemsByRestaurantId(restaurantId) {
     );
 
     // 2) For each category, fetch its menu items
-    const categoriesWithItems = await Promise.all(
+    const result = await Promise.all(
       categories.map(async (category) => {
         const { data: items, error: itemsErr } = await supabase
           .from("menu_items")
-          .select("*")
+          .select("name, description, price, id, category_id")
           .eq("restaurant_id", restaurantId)
           .eq("category_id", category.id);
 
@@ -365,13 +365,21 @@ export async function getMenuItemsByRestaurantId(restaurantId) {
           );
           throw itemsErr;
         }
-
-        return { ...category, items: items || [] };
+        console.log(items);
+        return {
+          category: category.name || category.category || "",
+          items: (items || []).map((it) => ({
+            name: it.name,
+            description: it.description,
+            price: it.price,
+          })),
+        };
       })
     );
 
-    // Return as JSON structure: categories with embedded items
-    return { categories: categoriesWithItems };
+    // Return as array of { category, items: [...] }
+    console.log(result);
+    return result;
   } catch (error) {
     console.error(
       `[Supabase] Unexpected error in getMenuItemsByRestaurantId: ${error.message}`
