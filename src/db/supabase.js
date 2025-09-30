@@ -333,22 +333,45 @@ export async function getRestaurantLocationsByRestaurantId(restaurantId) {
  */
 export async function getMenuItemsByRestaurantId(restaurantId) {
   try {
-    const { data, error } = await supabase
-      .from("menu_items")
+    // 1) Fetch menu categories first (ordered)
+    const { data: categories, error: catErr } = await supabase
+      .from("menu_categories")
       .select("*")
       .eq("restaurant_id", restaurantId);
 
-    if (error) {
+    if (catErr) {
       console.error(
-        `[Supabase] Error fetching menu items for restaurant_id ${restaurantId}: ${error.message}`
+        `[Supabase] Error fetching menu categories for restaurant_id ${restaurantId}: ${catErr.message}`
       );
-      throw error;
+      throw catErr;
     }
 
     console.log(
-      `[Supabase] Found ${data.length} menu items for restaurant_id: ${restaurantId}`
+      `[Supabase] Found ${categories.length} menu categories for restaurant_id: ${restaurantId}`
     );
-    return data;
+
+    // 2) For each category, fetch its menu items
+    const categoriesWithItems = await Promise.all(
+      categories.map(async (category) => {
+        const { data: items, error: itemsErr } = await supabase
+          .from("menu_items")
+          .select("*")
+          .eq("restaurant_id", restaurantId)
+          .eq("category_id", category.id);
+
+        if (itemsErr) {
+          console.error(
+            `[Supabase] Error fetching items for category ${category.id}: ${itemsErr.message}`
+          );
+          throw itemsErr;
+        }
+
+        return { ...category, items: items || [] };
+      })
+    );
+
+    // Return as JSON structure: categories with embedded items
+    return { categories: categoriesWithItems };
   } catch (error) {
     console.error(
       `[Supabase] Unexpected error in getMenuItemsByRestaurantId: ${error.message}`
@@ -393,37 +416,6 @@ export async function getCustomerNameByUserIdAndPhone(userId, customerPhone) {
   } catch (error) {
     console.error(
       `[Supabase] Unexpected error in getCustomerNameByUserIdAndPhone: ${error.message}`
-    );
-    throw error;
-  }
-}
-
-/**
- * Fetches all menu categories for a specific restaurant_id
- * @param {string} restaurantId - Restaurant ID to search for
- * @returns {Promise<Array>} - List of menu categories
- */
-export async function getMenuCategoriesByRestaurantId(restaurantId) {
-  try {
-    const { data, error } = await supabase
-      .from("menu_categories")
-      .select("*")
-      .eq("restaurant_id", restaurantId);
-
-    if (error) {
-      console.error(
-        `[Supabase] Error fetching menu categories for restaurant_id ${restaurantId}: ${error.message}`
-      );
-      throw error;
-    }
-
-    console.log(
-      `[Supabase] Found ${data.length} menu categories for restaurant_id: ${restaurantId}`
-    );
-    return data;
-  } catch (error) {
-    console.error(
-      `[Supabase] Unexpected error in getMenuCategoriesByRestaurantId: ${error.message}`
     );
     throw error;
   }

@@ -11,7 +11,6 @@ import {
   getRestaurantsByUserId,
   getRestaurantLocationsByRestaurantId,
   getMenuItemsByRestaurantId,
-  getMenuCategoriesByRestaurantId,
   getCustomerNameByUserIdAndPhone,
 } from "./src/db/supabase.js";
 
@@ -72,9 +71,8 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
         if (restaurants && restaurants.length > 0) {
           const restaurantId =
             testRestaurantId || restaurants[0].id || restaurants[0].restaurant_id;
-          const [locations, menuItems, menuCategories] = await Promise.all([
+          const [locations, categoriesWithItems] = await Promise.all([
             getRestaurantLocationsByRestaurantId(restaurantId),
-            getMenuCategoriesByRestaurantId(restaurantId),
             getMenuItemsByRestaurantId(restaurantId),
           ]);
           console.log(
@@ -93,6 +91,10 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
           } catch (_) {}
 
           const primary = restaurants[0];
+          const categories = categoriesWithItems?.categories || [];
+          const flattenedItems = categories.flatMap((c) =>
+            (c.items || []).map((item) => ({ ...item, category_id: c.id }))
+          );
           const restaurantData = {
             userId: effectiveUserId,
             restaurant: {
@@ -105,8 +107,8 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
                   : primary.prep_time) || "20-30 minutes",
             },
             locations: locations || [],
-            menuItems: menuItems || [],
-            menuCategories: menuCategories || [],
+            menuItems: flattenedItems,
+            menuCategories: categories.map(({ items, ...rest }) => rest),
             customerName,
           };
 
