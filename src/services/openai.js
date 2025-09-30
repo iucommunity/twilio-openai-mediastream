@@ -270,6 +270,7 @@ export const setupOpenAIWebSocket = (fastify) => {
       let restaurantData = SampleRestaurantData;
       let customerId = null;
       let callStartTime = null;
+      let hasSentInitialGreeting = false;
 
       // Helper function to record call completion
       const recordCallEnd = async (status) => {
@@ -330,6 +331,7 @@ export const setupOpenAIWebSocket = (fastify) => {
       };
 
       const sendInitialConversationItem = () => {
+        if (hasSentInitialGreeting) return;
         // Generate dynamic greeting based on restaurant data
         const greeting = restaurantData
           ? `Greet the user with "${
@@ -361,6 +363,7 @@ export const setupOpenAIWebSocket = (fastify) => {
 
         openAiWs.send(JSON.stringify(initialConversationItem));
         openAiWs.send(JSON.stringify({ type: "response.create" }));
+        hasSentInitialGreeting = true;
       };
 
       const sendPreviousOrderContext = (pendingOrders) => {
@@ -559,6 +562,21 @@ export const setupOpenAIWebSocket = (fastify) => {
                       console.log(
                         `[OpenAI] Customer record processed for: ${args.caller_name} (ID: ${customerId})`
                       );
+                      // After capturing caller name, inject a short system context to avoid repeating greeting
+                      const contextAfterName = {
+                        type: "conversation.item.create",
+                        item: {
+                          type: "message",
+                          role: "user",
+                          content: [
+                            {
+                              type: "input_text",
+                              text: "[SYSTEM CONTEXT]: You have captured the caller's name. Do not repeat the full initial greeting again. Proceed by asking what they'd like to order or how you can help, referencing the menu if useful.",
+                            },
+                          ],
+                        },
+                      };
+                      openAiWs.send(JSON.stringify(contextAfterName));
                     } catch (error) {
                       console.error(
                         `[OpenAI] Error processing caller name: ${error.message}`
