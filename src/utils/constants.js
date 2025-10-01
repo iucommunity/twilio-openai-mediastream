@@ -259,7 +259,7 @@ export const SampleRestaurantData = {
         },
         {
           "name": "Parmigiana (Eggplant and Mozzarella)",
-          "description": "Layers of fried eggplant slices with basil, mozzarella, and sliced egg covered with homemade tomato sauce.",
+          "description": "Layers of fried eggplant slices with basil, mozzarella, and sliced egg covered with homemade tomato sauce.",      
           "price": 14
         },
         {
@@ -323,11 +323,6 @@ export const SampleRestaurantData = {
           "price": 18
         },
         {
-          "name": "Norma (Eggplant and Ricotta)",
-          "description": "Fresh mozzarella, eggplant, and baked ricotta over tomato sauce.",
-          "price": 16
-        },
-        {
           "name": "Soppressata (Dry Salami)",
           "description": "Parmesan, basil, soppressata, mozzarella, and tomato sauce.",
           "price": 17
@@ -351,6 +346,11 @@ export const SampleRestaurantData = {
           "name": "Salsicce e Patate (Sausage, Potato)",
           "description": "Fresh mozzarella, sausage, and roasted potatoes garnished with rosemary.",
           "price": 18
+        },
+        {
+          "name": "Norma (Eggplant and Ricotta)",
+          "description": "Fresh mozzarella, eggplant, and baked ricotta over tomato sauce.",
+          "price": 16
         }
       ]
     },
@@ -510,5 +510,12 @@ export const SampleRestaurantData = {
       ]
     }
   ],
-  "customerName": "Jeff"
+  "customerData": {
+    "id": "ecb3383c-c6bb-4d59-8b9f-f1c1455da13a",
+    "created_at": "2025-09-30T14:44:44.897+00:00",
+    "updated_at": "2025-09-30T14:44:44.9+00:00",
+    "customer_name": "Hasan",
+    "customer_phone": "+12104050222",
+    "user_id": "4271be6b-0239-47fc-8247-e0d6fa5999b9"
+  }
 }

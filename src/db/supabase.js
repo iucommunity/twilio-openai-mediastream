@@ -396,7 +396,7 @@ export async function getCustomerNameByUserIdAndPhone(userId, customerPhone) {
   try {
     const { data, error } = await supabase
       .from("customers")
-      .select("customer_name")
+      .select("*")
       .eq("user_id", userId)
       .eq("customer_phone", customerPhone)
       .single();
@@ -418,7 +418,7 @@ export async function getCustomerNameByUserIdAndPhone(userId, customerPhone) {
     console.log(
       `[Supabase] Found customer: ${data.customer_name} for user_id: ${userId} and phone: ${customerPhone}`
     );
-    return data.customer_name;
+    return data;
   } catch (error) {
     console.error(
       `[Supabase] Unexpected error in getCustomerNameByUserIdAndPhone: ${error.message}`

@@ -27,7 +27,7 @@ const testRestaurantId = process.env.TEST_RESTAURANT_ID; // Optionally set a tes
  * @returns {string} - Dynamic system prompt
  */
 function generateSystemPrompt(restaurantData) {
-  const { restaurant: rawRestaurant = {}, locations = [], menuItems = [], customerName } =
+  const { restaurant: rawRestaurant = {}, locations = [], menuItems = [], customerData } =
     restaurantData || {};
 
   // Normalize restaurant fields
@@ -161,6 +161,7 @@ function generateSystemPrompt(restaurantData) {
   }
 
   // Build customer greeting
+  const customerName = customerData?.customer_name || customerData?.name || "";
   const customerGreeting = customerName
     ? `Hello ${customerName}! Thank you for calling ${
         restaurant.name || "our restaurant"
@@ -324,13 +325,12 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
           );
 
           // Build and log full restaurantData used for system prompt
-          let customerName = "";
+          let customerData = null;
           try {
-            customerName =
-              (await getCustomerNameByUserIdAndPhone(
-                effectiveUserId,
-                testCallerPhone
-              )) || "";
+            customerData = await getCustomerNameByUserIdAndPhone(
+              effectiveUserId,
+              testCallerPhone
+            );
           } catch (_) {}
 
           const primary = restaurants[0];
@@ -341,7 +341,7 @@ fastify.listen({ port: PORT, host: "0.0.0.0" }, async (err) => {
             locations: locations || [],
             // [{ category: string, items: [{ name, description, price }] }]
             menuItems: menuItemsByCategory || [],
-            customerName,
+            customerData,
           };
 
           console.log("=== restaurantData for system prompt ===\n" + JSON.stringify(restaurantData, null, 2));
