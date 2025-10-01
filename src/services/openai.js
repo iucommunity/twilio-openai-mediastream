@@ -333,8 +333,12 @@ export const setupOpenAIWebSocket = (fastify) => {
           },
         };
 
-        openAiWs.send(JSON.stringify(sessionUpdate));
-        sendInitialConversationItem();
+        if (openAiWs.readyState === WebSocket.OPEN) {
+          openAiWs.send(JSON.stringify(sessionUpdate));
+          sendInitialConversationItem();
+        } else {
+          console.warn("[WebSocket] Cannot initialize session: WebSocket not open (state:", openAiWs.readyState, ")");
+        }
       };
 
       const sendInitialConversationItem = () => {
@@ -368,9 +372,13 @@ export const setupOpenAIWebSocket = (fastify) => {
           },
         };
 
-        openAiWs.send(JSON.stringify(initialConversationItem));
-        openAiWs.send(JSON.stringify({ type: "response.create" }));
-        hasSentInitialGreeting = true;
+        if (openAiWs.readyState === WebSocket.OPEN) {
+          openAiWs.send(JSON.stringify(initialConversationItem));
+          openAiWs.send(JSON.stringify({ type: "response.create" }));
+          hasSentInitialGreeting = true;
+        } else {
+          console.warn("[WebSocket] Cannot send initial conversation item: WebSocket not open (state:", openAiWs.readyState, ")");
+        }
       };
 
       const sendPreviousOrderContext = (pendingOrders) => {
@@ -394,7 +402,13 @@ export const setupOpenAIWebSocket = (fastify) => {
               ],
             },
           };
-          openAiWs.send(JSON.stringify(contextInjection));
+          
+          // Check WebSocket state before sending
+          if (openAiWs.readyState === WebSocket.OPEN) {
+            openAiWs.send(JSON.stringify(contextInjection));
+          } else {
+            console.warn("[WebSocket] Cannot send previous order context: WebSocket not open (state:", openAiWs.readyState, ")");
+          }
         }
       };
 
@@ -411,7 +425,11 @@ export const setupOpenAIWebSocket = (fastify) => {
               content_index: 0,
               audio_end_ms: elapsedTime,
             };
-            openAiWs.send(JSON.stringify(truncateEvent));
+            if (openAiWs.readyState === WebSocket.OPEN) {
+              openAiWs.send(JSON.stringify(truncateEvent));
+            } else {
+              console.warn("[WebSocket] Cannot send truncate event: WebSocket not open (state:", openAiWs.readyState, ")");
+            }
           }
 
           connection.send(
@@ -589,7 +607,11 @@ export const setupOpenAIWebSocket = (fastify) => {
                           ],
                         },
                       };
-                      openAiWs.send(JSON.stringify(contextAfterName));
+                      if (openAiWs.readyState === WebSocket.OPEN) {
+                        openAiWs.send(JSON.stringify(contextAfterName));
+                      } else {
+                        console.warn("[WebSocket] Cannot send context after name: WebSocket not open (state:", openAiWs.readyState, ")");
+                      }
                     } catch (error) {
                       console.error(
                         `[OpenAI] Error processing caller name: ${error.message}`
@@ -680,10 +702,14 @@ export const setupOpenAIWebSocket = (fastify) => {
 
               // Initialize session with restaurant data
               if (openAiWs.readyState === WebSocket.OPEN) {
-                setTimeout(initializeSession, 100);
+                setTimeout(() => {
+                  initializeSession();
+                  // Send previous order context after session is initialized
+                  setTimeout(() => {
+                    sendPreviousOrderContext(pendingOrders);
+                  }, 200);
+                }, 100);
               }
-
-              sendPreviousOrderContext(pendingOrders);
               break;
             case "mark":
               if (markQueue.length > 0) {
