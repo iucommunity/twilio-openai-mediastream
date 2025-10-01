@@ -5,6 +5,7 @@ import {
   getMenuItemsByRestaurantId,
   getCustomerNameByUserIdAndPhone,
 } from "../db/supabase.js";
+import { generateSystemPrompt } from "./openai.js";
 
 /**
  * Fetches complete restaurant data for system prompt generation
@@ -12,71 +13,68 @@ import {
  * @param {string} callerNumber - The caller's phone number
  * @returns {Promise<Object>} - Complete restaurant data object
  */
-async function fetchRestaurantData(destinationNumber, callerNumber) {
+export async function fetchRestaurantData(destinationNumber, callerNumber) {
   try {
-    console.log(
-      `[Twilio] Fetching restaurant data for destination: ${destinationNumber}`
-    );
+    console.log("=== Supabase DB Test Logic ===");
 
-    // Step 1: Get user_id from destination number
+    // 1. Test getUserIdByPhone
     const userId = await getUserIdByPhone(destinationNumber);
-    if (!userId) {
-      throw new Error(
-        `No user found for destination number: ${destinationNumber}`
+    console.log(`getUserIdByPhone("${destinationNumber}") =>`, userId);
+
+    // 2. Test getRestaurantsByUserId
+    if (userId) {
+      const effectiveUserId = userId;
+      const restaurants = await getRestaurantsByUserId(effectiveUserId);
+      console.log(
+        `getRestaurantsByUserId("${effectiveUserId}") =>\n` +
+          JSON.stringify(restaurants, null, 2)
       );
+
+      // 3. Test getRestaurantLocationsByRestaurantId
+      if (restaurants && restaurants.length > 0) {
+        const restaurantId =
+          restaurants[0].id || restaurants[0].restaurant_id;
+        const [locations, menuItemsByCategory] = await Promise.all([
+          getRestaurantLocationsByRestaurantId(restaurantId),
+          getMenuItemsByRestaurantId(restaurantId),
+        ]);
+        console.log(
+          `getRestaurantLocationsByRestaurantId("${restaurantId}") =>`,
+          locations
+        );
+
+        // Build and log full restaurantData used for system prompt
+        let customerData = null;
+        try {
+          customerData = await getCustomerNameByUserIdAndPhone(
+            effectiveUserId,
+            callerNumber
+          );
+        } catch (_) {}
+
+        const primary = restaurants[0];
+        const restaurantData = {
+          userId: effectiveUserId,
+          // Pass full raw restaurant so prompt generator can normalize fields like prep_time and open_time
+          restaurant: primary,
+          locations: locations || [],
+          // [{ category: string, items: [{ name, description, price }] }]
+          menuItems: menuItemsByCategory || [],
+          customerData,
+        };
+
+        console.log("=== restaurantData for system prompt ===\n" + JSON.stringify(restaurantData, null, 2));
+        console.log("---------------Generating system prompt-----------------");
+        console.log("generatedSystemPrompt: ", generateSystemPrompt(restaurantData));
+      } else {
+        console.log("No restaurants found to test locations.");
+      }
     }
-    console.log(`[Twilio] Found user_id: ${userId}`);
-
-    // Step 2: Get restaurant (should be only one)
-    const restaurants = await getRestaurantsByUserId(userId);
-    if (!restaurants || restaurants.length === 0) {
-      throw new Error(`No restaurants found for user_id: ${userId}`);
+    else {
+      console.log("No userId found to test getRestaurantsByUserId.");
     }
-    if (restaurants.length > 1) {
-      console.warn(
-        `[Twilio] Multiple restaurants found for user_id: ${userId}, using the first one`
-      );
-    }
-    const restaurant = restaurants[0];
-    console.log(
-      `[Twilio] Found restaurant: ${restaurant.name || restaurant.id}`
-    );
-
-    // Step 3: Get restaurant locations, menu items, and menu categories in parallel
-    const [locations, menuItems, menuCategories] = await Promise.all([
-      getRestaurantLocationsByRestaurantId(restaurant.id),
-      getMenuItemsByRestaurantId(restaurant.id),
-    ]);
-
-    // Step 4: Get customer name if available
-    const customerName = await getCustomerNameByUserIdAndPhone(
-      userId,
-      callerNumber
-    );
-
-    const restaurantData = {
-      userId,
-      restaurant,
-      locations,
-      menuItems,
-      menuCategories,
-      customerName,
-      callerNumber,
-      destinationNumber,
-    };
-
-    console.log(`[Twilio] Restaurant data fetched successfully:`, {
-      restaurantName: restaurant.name || restaurant.id,
-      locationsCount: locations.length,
-      menuItemsCount: menuItems.length,
-      menuCategoriesCount: menuCategories.length,
-      customerName: customerName || "Not found",
-    });
-
-    return restaurantData;
-  } catch (error) {
-    console.error(`[Twilio] Error fetching restaurant data: ${error.message}`);
-    throw error;
+  } catch (err) {
+    console.error("Error during Supabase DB test logic:", err);
   }
 }
 
