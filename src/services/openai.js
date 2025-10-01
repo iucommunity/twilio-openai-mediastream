@@ -647,7 +647,7 @@ export const setupOpenAIWebSocket = (fastify) => {
                     restaurantName: restaurantData.restaurant?.restaurant_name,
                     locationsCount: restaurantData.locations?.length,
                     menuCategoriesCount: restaurantData.menuItems?.length,
-                    customerName: restaurantData.customerName,
+                    customerName: restaurantData.customerData?.customer_name,
                   });
                 } else {
                   console.log(
