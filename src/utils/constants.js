@@ -325,7 +325,7 @@ export const SampleRestaurantData = {
         {
           "name": "Norma (Eggplant and Ricotta)",
           "description": "Fresh mozzarella, eggplant, and baked ricotta over tomato sauce.",
-          "price": 14
+          "price": 16
         },
         {
           "name": "Soppressata (Dry Salami)",
@@ -510,5 +510,5 @@ export const SampleRestaurantData = {
       ]
     }
   ],
-  "customerName": "Hasan"
+  "customerName": "Jeff"
 }
