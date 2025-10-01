@@ -511,10 +511,10 @@ export const SampleRestaurantData = {
     }
   ],
   "customerData": {
-    "id": "ecb3383c-c6bb-4d59-8b9f-f1c1455da13a",
-    "created_at": "2025-09-30T14:44:44.897+00:00",
-    "updated_at": "2025-09-30T14:44:44.9+00:00",
-    "customer_name": "Hasan",
+    "id": "4dc2625d-ced9-47ea-bb90-9550e92de798",
+    "created_at": "2025-10-01T05:52:27.685+00:00",
+    "updated_at": "2025-10-01T05:52:27.689+00:00",
+    "customer_name": "Jeff",
     "customer_phone": "+12104050222",
     "user_id": "4271be6b-0239-47fc-8247-e0d6fa5999b9"
   }
