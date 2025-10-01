@@ -156,16 +156,6 @@ export function generateSystemPrompt(restaurantData) {
       .join("\n\n  ");
   }
 
-  // Build customer greeting
-  const customerName = customerData?.customer_name || customerData?.name || "";
-  const customerGreeting = customerName
-    ? `Hello ${customerName}! Thank you for calling ${
-        restaurant.name || "our restaurant"
-      }, I am your friendly virtual assistant here to take your order or to answer your questions.`
-    : `Hello there! Thank you for calling ${
-        restaurant.name || "our restaurant"
-      }, I am your friendly virtual assistant here to take your order or to answer your questions.`;
-
   const dynamicSystemPrompt = `
 GENERAL RULES:
   - Before calling any function/tool, always say a brief sentence like "Let me check that for you..." so the user knows you're processing their request.
@@ -352,9 +342,9 @@ export const setupOpenAIWebSocket = (fastify) => {
         // Generate dynamic greeting based on restaurant data
         const greeting = restaurantData
           ? `Greet the user with "${
-              restaurantData.customerName
+              restaurantData.customerData.customer_name
                 ? `Hello ${
-                    restaurantData.customerName
+                    restaurantData.customerData.customer_name
                   }! Thank you for calling ${
                     restaurantData.restaurant.name || "our restaurant"
                   }, I am your friendly virtual assistant here to take your order or to answer your questions. If at any point you would like to speak with our manager, simply press 0 or say connect me to the manager. I see you're a returning customer!`
@@ -523,6 +513,9 @@ export const setupOpenAIWebSocket = (fastify) => {
                   break;
                 case "handle_finish":
                   console.log("✅ Handling handle_finish with data:", args);
+                  if (restaurantData && restaurantData.customerData) {
+                    customerId = restaurantData.customerData.id;
+                  }
                   if (restaurantData && restaurantData.userId && customerId) {
                     handleFinish(
                       args,
@@ -547,6 +540,9 @@ export const setupOpenAIWebSocket = (fastify) => {
                   break;
                 case "update_order":
                   console.log("🔄 Handling update_order with data:", args);
+                  if (restaurantData && restaurantData.customerData) {
+                    customerId = restaurantData.customerData.id;
+                  }
                   if (restaurantData && restaurantData.userId && customerId) {
                     await updateOrderCall(
                       pendingOrders[0],
