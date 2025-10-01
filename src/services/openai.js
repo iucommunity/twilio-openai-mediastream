@@ -270,9 +270,14 @@ export const setupOpenAIWebSocket = (fastify) => {
       let customerId = null;
       let callStartTime = null;
       let hasSentInitialGreeting = false;
+      let callStatusRecorded = false;
 
       // Helper function to record call completion
       const recordCallEnd = async (status) => {
+        if (callStatusRecorded) {
+          console.log(`[Utils] Call status already recorded, skipping duplicate: ${status}`);
+          return;
+        }
         if (callStartTime && restaurantData && restaurantData.userId) {
           const duration = Math.floor((Date.now() - callStartTime) / 1000); // Duration in seconds
           await recordCallCompletion(
@@ -282,6 +287,7 @@ export const setupOpenAIWebSocket = (fastify) => {
             duration,
             status
           );
+          callStatusRecorded = true;
         }
       };
 
